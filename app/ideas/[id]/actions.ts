@@ -7,7 +7,7 @@ import { consumeQuota, getRemainingQuota } from "@/lib/quota";
 import { generateScript } from "@/lib/gemini/script";
 import { errorCode, userMessage } from "@/lib/gemini/errors";
 import { isPlatform } from "@/lib/ideas";
-import type { Script } from "@/lib/scripts";
+import { cleanSceneInput, cleanShotInput, type Script } from "@/lib/scripts";
 
 export type ScriptState = {
   error?: string;
@@ -116,5 +116,78 @@ export async function toggleShotDone(
 
   // Papan menampilkan progres shot di kartu Syuting.
   revalidatePath("/dashboard");
+  return {};
+}
+
+// Mengubah teks satu scene (judul, voiceover, arahan visual).
+export async function updateScene(
+  ideaId: string,
+  index: number,
+  input: { title: string; voiceover: string; visual: string }
+): Promise<{ error?: string }> {
+  if (!UUID_RE.test(ideaId) || !Number.isInteger(index) || index < 0 || index > 100) {
+    return { error: "Data tidak valid." };
+  }
+  const cleaned = cleanSceneInput(input);
+  if ("error" in cleaned) return { error: cleaned.error };
+
+  const { supabase } = await requireUser();
+
+  // RLS: hanya script milik akun ini yang bisa dibaca dan diubah.
+  const { data: row } = await supabase
+    .from("scripts")
+    .select("scenes")
+    .eq("idea_id", ideaId)
+    .maybeSingle();
+
+  const scenes = Array.isArray(row?.scenes) ? [...row.scenes] : null;
+  if (!scenes || index >= scenes.length) return { error: "Scene tidak ditemukan." };
+
+  scenes[index] = cleaned.scene;
+
+  const { error } = await supabase
+    .from("scripts")
+    .update({ scenes })
+    .eq("idea_id", ideaId);
+  if (error) return { error: "Gagal menyimpan perubahan scene." };
+
+  return {};
+}
+
+// Mengubah satu shot (jenis, deskripsi, scene terkait). Centang "Ambil Shot" tidak ikut berubah.
+export async function updateShot(
+  ideaId: string,
+  index: number,
+  input: { type: string; description: string; scene: number }
+): Promise<{ error?: string }> {
+  if (!UUID_RE.test(ideaId) || !Number.isInteger(index) || index < 0 || index > 100) {
+    return { error: "Data tidak valid." };
+  }
+
+  const { supabase } = await requireUser();
+
+  const { data: row } = await supabase
+    .from("scripts")
+    .select("scenes, shots")
+    .eq("idea_id", ideaId)
+    .maybeSingle();
+
+  const sceneCount = Array.isArray(row?.scenes) ? row.scenes.length : 0;
+  const shots = Array.isArray(row?.shots)
+    ? ([...row.shots] as Record<string, unknown>[])
+    : null;
+  if (!shots || index >= shots.length) return { error: "Shot tidak ditemukan." };
+
+  const cleaned = cleanShotInput(input, sceneCount);
+  if ("error" in cleaned) return { error: cleaned.error };
+
+  shots[index] = { ...shots[index], ...cleaned.shot };
+
+  const { error } = await supabase
+    .from("scripts")
+    .update({ shots })
+    .eq("idea_id", ideaId);
+  if (error) return { error: "Gagal menyimpan perubahan shot." };
+
   return {};
 }

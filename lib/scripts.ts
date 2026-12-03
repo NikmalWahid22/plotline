@@ -56,3 +56,58 @@ export function sanitizeScript(raw: unknown): Script | null {
   if (scenes.length === 0) return null;
   return { scenes, shots, thumbnail_ideas };
 }
+
+// Batas panjang teks. Dipakai bersama oleh validasi server dan kolom isian di UI.
+export const LIMITS = {
+  sceneTitle: 120,
+  voiceover: 800,
+  visual: 400,
+  shotType: 60,
+  shotDescription: 300,
+} as const;
+
+// Validasi hasil edit satu scene. Mengembalikan pesan error atau data bersih.
+export function cleanSceneInput(
+  raw: unknown
+): { error: string } | { scene: Scene } {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const rawTitle = typeof o.title === "string" ? o.title.trim() : "";
+  const rawVoice = typeof o.voiceover === "string" ? o.voiceover.trim() : "";
+  const rawVisual = typeof o.visual === "string" ? o.visual.trim() : "";
+
+  if (!rawTitle) return { error: "Judul scene wajib diisi." };
+  if (!rawVoice) return { error: "Voiceover wajib diisi." };
+  if (rawTitle.length > LIMITS.sceneTitle) {
+    return { error: `Judul scene maksimal ${LIMITS.sceneTitle} karakter.` };
+  }
+  if (rawVoice.length > LIMITS.voiceover) {
+    return { error: `Voiceover maksimal ${LIMITS.voiceover} karakter.` };
+  }
+  if (rawVisual.length > LIMITS.visual) {
+    return { error: `Arahan visual maksimal ${LIMITS.visual} karakter.` };
+  }
+  return { scene: { title: rawTitle, voiceover: rawVoice, visual: rawVisual } };
+}
+
+// Validasi hasil edit satu shot. `sceneCount` membatasi nomor scene yang boleh dipilih.
+export function cleanShotInput(
+  raw: unknown,
+  sceneCount: number
+): { error: string } | { shot: { scene: number; type: string; description: string } } {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const type = typeof o.type === "string" ? o.type.trim() : "";
+  const description = typeof o.description === "string" ? o.description.trim() : "";
+  const scene = Number(o.scene);
+
+  if (!description) return { error: "Deskripsi shot wajib diisi." };
+  if (description.length > LIMITS.shotDescription) {
+    return { error: `Deskripsi shot maksimal ${LIMITS.shotDescription} karakter.` };
+  }
+  if (type.length > LIMITS.shotType) {
+    return { error: `Jenis shot maksimal ${LIMITS.shotType} karakter.` };
+  }
+  if (!Number.isInteger(scene) || scene < 1 || scene > sceneCount) {
+    return { error: "Scene yang dipilih tidak valid." };
+  }
+  return { shot: { scene, type, description } };
+}

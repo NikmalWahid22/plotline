@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toggleShotDone } from "@/app/ideas/[id]/actions";
+import { toggleShotDone, updateScene, updateShot } from "@/app/ideas/[id]/actions";
 import { Alert } from "@/components/primitives/alert";
 import { Card } from "@/components/primitives/card";
 import { Icon } from "@/components/primitives/icon";
-import type { Script } from "@/lib/scripts";
+import type { Scene, Script, Shot } from "@/lib/scripts";
 import { SceneCard } from "./scene-card";
-import { ShotCard } from "./shot-card";
+import { ShotCard, type ShotInput } from "./shot-card";
 import { ShotProgress } from "./shot-progress";
 
 function SectionBar({
@@ -47,6 +47,9 @@ type Tab = "naskah" | "shot" | "thumbnail";
 // Di HP ketiga bagian itu jadi tab supaya tidak perlu menggulir sangat panjang.
 export function ScriptView({ script, ideaId }: { script: Script; ideaId: string }) {
   const [tab, setTab] = useState<Tab>("naskah");
+  // Salinan lokal supaya hasil edit langsung tampil tanpa memuat ulang halaman.
+  const [scenes, setScenes] = useState<Scene[]>(script.scenes);
+  const [shots, setShots] = useState<Shot[]>(script.shots);
   const [done, setDone] = useState<boolean[]>(() => script.shots.map((s) => s.done));
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -65,15 +68,50 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
     });
   }
 
+  async function saveScene(i: number, input: Scene): Promise<string | null> {
+    const res = await updateScene(ideaId, i, input);
+    if (res.error) return res.error;
+    setScenes((prev) =>
+      prev.map((s, idx) =>
+        idx === i
+          ? {
+              title: input.title.trim(),
+              voiceover: input.voiceover.trim(),
+              visual: input.visual.trim(),
+            }
+          : s
+      )
+    );
+    return null;
+  }
+
+  async function saveShot(i: number, input: ShotInput): Promise<string | null> {
+    const res = await updateShot(ideaId, i, input);
+    if (res.error) return res.error;
+    setShots((prev) =>
+      prev.map((s, idx) =>
+        idx === i
+          ? {
+              ...s,
+              type: input.type.trim(),
+              description: input.description.trim(),
+              scene: input.scene,
+            }
+          : s
+      )
+    );
+    return null;
+  }
+
   const shotNumbersFor = (sceneNo: number) =>
-    script.shots.flatMap((s, i) => (s.scene === sceneNo ? [i + 1] : []));
+    shots.flatMap((s, i) => (s.scene === sceneNo ? [i + 1] : []));
 
   const doneCount = done.filter(Boolean).length;
   const hasThumbs = script.thumbnail_ideas.length > 0;
 
   const tabs: { key: Tab; label: string; count: number }[] = [
-    { key: "naskah", label: "Naskah", count: script.scenes.length },
-    { key: "shot", label: "Shot List", count: script.shots.length },
+    { key: "naskah", label: "Naskah", count: scenes.length },
+    { key: "shot", label: "Shot List", count: shots.length },
     ...(hasThumbs
       ? [{ key: "thumbnail" as const, label: "Thumbnail", count: script.thumbnail_ideas.length }]
       : []),
@@ -118,14 +156,15 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
           <SectionBar
             icon="notes"
             title="Naskah Suara (Voiceover & Dialogue)"
-            badge={`${script.scenes.length} Bagian`}
+            badge={`${scenes.length} Bagian`}
           />
-          {script.scenes.map((scene, i) => (
+          {scenes.map((scene, i) => (
             <SceneCard
               key={i}
               scene={scene}
               index={i}
               shotNumbers={shotNumbersFor(i + 1)}
+              onSave={(input) => saveScene(i, input)}
             />
           ))}
         </div>
@@ -139,28 +178,30 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
           <SectionBar
             icon="film"
             title="Shot List & Visual Notes"
-            badge={`${script.shots.length} Terdaftar`}
+            badge={`${shots.length} Terdaftar`}
             lime
           />
 
           {error && <Alert>{error}</Alert>}
 
-          {script.shots.length === 0 ? (
+          {shots.length === 0 ? (
             <Card className="p-6 text-sm text-brand-muted">
               AI belum membuat shot list untuk script ini. Coba Buat Ulang.
             </Card>
           ) : (
             <>
-              {script.shots.map((shot, i) => (
+              {shots.map((shot, i) => (
                 <ShotCard
                   key={i}
                   shot={shot}
                   number={i + 1}
                   done={done[i] ?? false}
+                  sceneCount={scenes.length}
                   onToggle={() => toggle(i)}
+                  onSave={(input) => saveShot(i, input)}
                 />
               ))}
-              <ShotProgress done={doneCount} total={script.shots.length} />
+              <ShotProgress done={doneCount} total={shots.length} />
             </>
           )}
         </div>

@@ -1,161 +1,122 @@
 "use client";
 
+import { useSortable } from "@dnd-kit/sortable";
 import { useState } from "react";
-import { Alert } from "@/components/primitives/alert";
-import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
-import { Input, Label, Textarea } from "@/components/primitives/field";
 import { Icon } from "@/components/primitives/icon";
-import { LIMITS, type Scene } from "@/lib/scripts";
+import type { Scene } from "@/lib/scripts";
+import { DragHandle } from "./drag-handle";
+import { SceneForm } from "./scene-form";
 
-// Satu scene: judul, voiceover, arahan visual, dan shot yang terkait.
-// Tombol Edit membuka form di tempat. `onSave` mengembalikan pesan error, atau null kalau berhasil.
+const TEXT_BTN =
+  "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-muted hover:bg-brand-bg hover:text-brand-ink";
+
+// Satu scene yang bisa diseret: judul, voiceover, arahan visual, dan shot yang terkait.
+// `onSave` mengembalikan pesan error, atau null kalau berhasil.
 export function SceneCard({
+  id,
   scene,
   index,
   shotNumbers,
+  canDelete,
   onSave,
+  onDelete,
 }: {
+  id: string;
   scene: Scene;
   index: number;
   shotNumbers: number[];
+  canDelete: boolean;
   onSave: (input: Scene) => Promise<string | null>;
+  onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(scene.title);
-  const [voiceover, setVoiceover] = useState(scene.voiceover);
-  const [visual, setVisual] = useState(scene.visual);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id, disabled: editing });
 
-  function open() {
-    setTitle(scene.title);
-    setVoiceover(scene.voiceover);
-    setVisual(scene.visual);
-    setError(null);
-    setEditing(true);
-  }
-
-  async function save() {
-    setSaving(true);
-    setError(null);
-    const err = await onSave({ title, voiceover, visual });
-    setSaving(false);
-    if (err) setError(err);
-    else setEditing(false);
-  }
-
-  const idBase = `scene-${index}`;
+  const style: React.CSSProperties = {
+    transform: transform ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)` : undefined,
+    transition,
+    position: "relative",
+    zIndex: isDragging ? 20 : undefined,
+    opacity: isDragging ? 0.85 : undefined,
+  };
 
   if (editing) {
     return (
-      <Card className="flex flex-col gap-3 p-4 sm:p-6">
-        <h3 className="text-base font-bold uppercase tracking-tight sm:text-lg">
-          Edit Scene {index + 1}
-        </h3>
-
-        <div>
-          <Label htmlFor={`${idBase}-title`}>Judul scene</Label>
-          <Input
-            id={`${idBase}-title`}
-            value={title}
-            maxLength={LIMITS.sceneTitle}
-            onChange={(e) => setTitle(e.target.value)}
-            autoFocus
-          />
-        </div>
-
-        <div>
-          <Label htmlFor={`${idBase}-voice`}>Dialog / Audio</Label>
-          <Textarea
-            id={`${idBase}-voice`}
-            rows={4}
-            value={voiceover}
-            maxLength={LIMITS.voiceover}
-            onChange={(e) => setVoiceover(e.target.value)}
-          />
-          <p className="mt-1 text-right text-xs text-brand-muted">
-            {voiceover.length}/{LIMITS.voiceover}
-          </p>
-        </div>
-
-        <div>
-          <Label htmlFor={`${idBase}-visual`}>
-            Arahan visual <span className="font-normal text-brand-muted">(opsional)</span>
-          </Label>
-          <Textarea
-            id={`${idBase}-visual`}
-            rows={2}
-            value={visual}
-            maxLength={LIMITS.visual}
-            onChange={(e) => setVisual(e.target.value)}
-          />
-        </div>
-
-        {error && <Alert>{error}</Alert>}
-
-        <div className="flex gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setEditing(false)} disabled={saving}>
-            Batal
-          </Button>
-          <Button size="sm" onClick={save} disabled={saving} className="flex-1">
-            {saving ? "Menyimpan..." : "Simpan"}
-          </Button>
-        </div>
-      </Card>
+      <div ref={setNodeRef} style={style}>
+        <SceneForm
+          heading={`Edit Scene ${index + 1}`}
+          initial={scene}
+          idBase={`scene-${id}`}
+          onSave={async (input) => {
+            const err = await onSave(input);
+            if (!err) setEditing(false);
+            return err;
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      </div>
     );
   }
 
   return (
-    <Card className="flex flex-col gap-3 p-4 transition-all hover:-translate-y-0.5 sm:gap-4 sm:p-6">
-      <div className="flex items-center gap-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white">
-          {index + 1}
-        </span>
-        <h3 className="min-w-0 flex-1 text-base font-bold uppercase leading-tight tracking-tight sm:text-lg">
-          Scene {index + 1}: {scene.title}
-        </h3>
-        <button
-          type="button"
-          onClick={open}
-          className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-muted hover:bg-brand-bg hover:text-brand-ink"
-        >
-          Edit
-        </button>
-      </div>
+    <div ref={setNodeRef} style={style}>
+      <Card className="flex flex-col gap-3 p-4 sm:gap-4 sm:p-6">
+        <div className="flex items-center gap-1.5">
+          <DragHandle
+            label={`Geser Scene ${index + 1}`}
+            handleRef={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+          />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white">
+            {index + 1}
+          </span>
+          <h3 className="min-w-0 flex-1 text-base font-bold uppercase leading-tight tracking-tight sm:text-lg">
+            Scene {index + 1}: {scene.title}
+          </h3>
+          <button type="button" onClick={() => setEditing(true)} className={TEXT_BTN}>
+            Edit
+          </button>
+          {canDelete && (
+            <button type="button" onClick={onDelete} className={`${TEXT_BTN} hover:text-red-700`}>
+              Hapus
+            </button>
+          )}
+        </div>
 
-      <div className="rounded-2xl bg-brand-bg p-3 sm:p-4">
-        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-          <Icon name="mic" className="h-4 w-4" />
-          Dialog / Audio
-        </p>
-        <p className="text-base font-semibold leading-relaxed sm:text-lg">
-          &ldquo;{scene.voiceover}&rdquo;
-        </p>
-      </div>
+        <div className="rounded-2xl bg-brand-bg p-3 sm:p-4">
+          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+            <Icon name="mic" className="h-4 w-4" />
+            Dialog / Audio
+          </p>
+          <p className="text-base font-semibold leading-relaxed sm:text-lg">
+            &ldquo;{scene.voiceover}&rdquo;
+          </p>
+        </div>
 
-      <div className="grid gap-2 md:grid-cols-2">
-        <div className="flex items-start gap-2 rounded-xl bg-brand-bg p-3">
-          <Icon name="eye" className="mt-0.5 h-5 w-5 shrink-0 text-brand-purple" />
-          <div>
-            <p className="text-xs font-bold">Arahan Visual</p>
-            <p className="text-sm font-medium text-brand-muted">
-              {scene.visual || "–"}
-            </p>
+        <div className="grid gap-2 md:grid-cols-2">
+          <div className="flex items-start gap-2 rounded-xl bg-brand-bg p-3">
+            <Icon name="eye" className="mt-0.5 h-5 w-5 shrink-0 text-brand-purple" />
+            <div>
+              <p className="text-xs font-bold">Arahan Visual</p>
+              <p className="text-sm font-medium text-brand-muted">{scene.visual || "–"}</p>
+            </div>
+          </div>
+          <div className="hidden items-start gap-2 rounded-xl bg-brand-bg p-3 md:flex">
+            <Icon name="link" className="mt-0.5 h-5 w-5 shrink-0 text-[#3f627a]" />
+            <div>
+              <p className="text-xs font-bold">Link Shot</p>
+              <p className="text-sm font-medium">
+                {shotNumbers.length > 0
+                  ? shotNumbers.map((n) => `Shot ${n}`).join(" • ")
+                  : "–"}
+              </p>
+            </div>
           </div>
         </div>
-        <div className="hidden items-start gap-2 rounded-xl bg-brand-bg p-3 md:flex">
-          <Icon name="link" className="mt-0.5 h-5 w-5 shrink-0 text-[#3f627a]" />
-          <div>
-            <p className="text-xs font-bold">Link Shot</p>
-            <p className="text-sm font-medium">
-              {shotNumbers.length > 0
-                ? shotNumbers.map((n) => `Shot ${n}`).join(" • ")
-                : "–"}
-            </p>
-          </div>
-        </div>
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
-}  
+}

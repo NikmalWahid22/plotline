@@ -111,3 +111,47 @@ export function cleanShotInput(
   }
   return { shot: { scene, type, description } };
 }
+
+export const MAX_SCENES = 12;
+export const MAX_SHOTS = 30;
+
+// order[barisBaru] = indeksLama. Harus berisi 0..n-1 tepat sekali.
+export function isPermutation(order: unknown, n: number): order is number[] {
+  if (!Array.isArray(order) || order.length !== n) return false;
+  const seen = new Set<number>();
+  for (const v of order) {
+    if (!Number.isInteger(v) || v < 0 || v >= n || seen.has(v)) return false;
+    seen.add(v);
+  }
+  return true;
+}
+
+// Mengurutkan ulang scene. Nomor scene di setiap shot ikut disesuaikan supaya
+// shot tetap menempel di scene yang sama. Dipakai server dan tampilan (optimistis).
+export function applySceneOrder<S, H extends { scene: number }>(
+  scenes: S[],
+  shots: H[],
+  order: number[]
+): { scenes: S[]; shots: H[] } {
+  const newNo = new Map<number, number>();
+  order.forEach((oldIndex, newIndex) => newNo.set(oldIndex + 1, newIndex + 1));
+  return {
+    scenes: order.map((o) => scenes[o]),
+    shots: shots.map((h) => ({ ...h, scene: newNo.get(h.scene) ?? h.scene })),
+  };
+}
+
+// Menghapus satu scene. Shot miliknya ikut dihapus, nomor scene sesudahnya turun satu.
+export function applySceneDelete<S, H extends { scene: number }>(
+  scenes: S[],
+  shots: H[],
+  index: number
+): { scenes: S[]; shots: H[] } {
+  const no = index + 1;
+  return {
+    scenes: scenes.filter((_, i) => i !== index),
+    shots: shots
+      .filter((h) => h.scene !== no)
+      .map((h) => (h.scene > no ? { ...h, scene: h.scene - 1 } : h)),
+  };
+}

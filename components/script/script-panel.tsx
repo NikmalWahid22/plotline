@@ -86,7 +86,7 @@ export function ScriptPanel({
           ))}
         </div>
       ) : script ? (
-        <ScriptView key={version} script={script} ideaId={idea.id} />
+        <ScriptView key={version} script={script} ideaId={idea.id} onChange={setScript} />
       ) : (
         <Card className="px-6 py-14 text-center">
           <p className="font-bold">Belum ada script</p>

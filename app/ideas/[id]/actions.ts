@@ -7,7 +7,17 @@ import { consumeQuota, getRemainingQuota } from "@/lib/quota";
 import { generateScript } from "@/lib/gemini/script";
 import { errorCode, userMessage } from "@/lib/gemini/errors";
 import { isPlatform } from "@/lib/ideas";
-import { cleanSceneInput, cleanShotInput, type Script } from "@/lib/scripts";
+import {
+  MAX_SCENES,
+  MAX_SHOTS,
+  applySceneDelete,
+  applySceneOrder,
+  cleanSceneInput,
+  cleanShotInput,
+  isPermutation,
+  sanitizeScript,
+  type Script,
+} from "@/lib/scripts";
 
 export type ScriptState = {
   error?: string;
@@ -190,4 +200,129 @@ export async function updateShot(
   if (error) return { error: "Gagal menyimpan perubahan shot." };
 
   return {};
+}
+
+// ---- Tambah, hapus, urutkan ----
+// Semua memakai data yang sudah dirapikan (sanitizeScript), sama persis dengan yang
+// ditampilkan di halaman, jadi nomor urut di layar cocok dengan nomor di database.
+
+type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
+
+async function loadScript(supabase: Supabase, ideaId: string) {
+  const { data: row } = await supabase
+    .from("scripts")
+    .select("scenes, shots, thumbnail_ideas")
+    .eq("idea_id", ideaId)
+    .maybeSingle();
+  return row ? sanitizeScript(row) : null;
+}
+
+async function saveParts(
+  supabase: Supabase,
+  ideaId: string,
+  parts: { scenes?: unknown; shots?: unknown }
+): Promise<{ error?: string }> {
+  const { error } = await supabase.from("scripts").update(parts).eq("idea_id", ideaId);
+  if (error) return { error: "Gagal menyimpan perubahan. Coba lagi sebentar." };
+  // Papan menampilkan progres shot, jadi ikut disegarkan.
+  revalidatePath("/dashboard");
+  return {};
+}
+
+const badId = (ideaId: string) => !UUID_RE.test(ideaId);
+
+export async function addScene(
+  ideaId: string,
+  input: { title: string; voiceover: string; visual: string }
+): Promise<{ error?: string }> {
+  if (badId(ideaId)) return { error: "Data tidak valid." };
+  const cleaned = cleanSceneInput(input);
+  if ("error" in cleaned) return { error: cleaned.error };
+
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script) return { error: "Script tidak ditemukan." };
+  if (script.scenes.length >= MAX_SCENES) {
+    return { error: `Maksimal ${MAX_SCENES} scene.` };
+  }
+  return saveParts(supabase, ideaId, { scenes: [...script.scenes, cleaned.scene] });
+}
+
+export async function deleteScene(
+  ideaId: string,
+  index: number
+): Promise<{ error?: string }> {
+  if (badId(ideaId) || !Number.isInteger(index) || index < 0) {
+    return { error: "Data tidak valid." };
+  }
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script || index >= script.scenes.length) return { error: "Scene tidak ditemukan." };
+  if (script.scenes.length <= 1) return { error: "Script minimal punya satu scene." };
+
+  const next = applySceneDelete(script.scenes, script.shots, index);
+  return saveParts(supabase, ideaId, next);
+}
+
+// order[barisBaru] = indeksLama
+export async function moveScenes(
+  ideaId: string,
+  order: number[]
+): Promise<{ error?: string }> {
+  if (badId(ideaId)) return { error: "Data tidak valid." };
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script) return { error: "Script tidak ditemukan." };
+  if (!isPermutation(order, script.scenes.length)) {
+    return { error: "Urutan tidak valid. Muat ulang halaman." };
+  }
+  return saveParts(supabase, ideaId, applySceneOrder(script.scenes, script.shots, order));
+}
+
+export async function addShot(
+  ideaId: string,
+  input: { type: string; description: string; scene: number }
+): Promise<{ error?: string }> {
+  if (badId(ideaId)) return { error: "Data tidak valid." };
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script) return { error: "Script tidak ditemukan." };
+  if (script.shots.length >= MAX_SHOTS) return { error: `Maksimal ${MAX_SHOTS} shot.` };
+
+  const cleaned = cleanShotInput(input, script.scenes.length);
+  if ("error" in cleaned) return { error: cleaned.error };
+
+  return saveParts(supabase, ideaId, {
+    shots: [...script.shots, { ...cleaned.shot, done: false }],
+  });
+}
+
+export async function deleteShot(
+  ideaId: string,
+  index: number
+): Promise<{ error?: string }> {
+  if (badId(ideaId) || !Number.isInteger(index) || index < 0) {
+    return { error: "Data tidak valid." };
+  }
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script || index >= script.shots.length) return { error: "Shot tidak ditemukan." };
+
+  return saveParts(supabase, ideaId, {
+    shots: script.shots.filter((_, i) => i !== index),
+  });
+}
+
+export async function moveShots(
+  ideaId: string,
+  order: number[]
+): Promise<{ error?: string }> {
+  if (badId(ideaId)) return { error: "Data tidak valid." };
+  const { supabase } = await requireUser();
+  const script = await loadScript(supabase, ideaId);
+  if (!script) return { error: "Script tidak ditemukan." };
+  if (!isPermutation(order, script.shots.length)) {
+    return { error: "Urutan tidak valid. Muat ulang halaman." };
+  }
+  return saveParts(supabase, ideaId, { shots: order.map((o) => script.shots[o]) });
 }

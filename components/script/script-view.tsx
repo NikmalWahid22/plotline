@@ -1,13 +1,48 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { toggleShotDone, updateScene, updateShot } from "@/app/ideas/[id]/actions";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  addScene,
+  addShot,
+  deleteScene,
+  deleteShot,
+  moveScenes,
+  moveShots,
+  toggleShotDone,
+  updateScene,
+  updateShot,
+} from "@/app/ideas/[id]/actions";
 import { Alert } from "@/components/primitives/alert";
 import { Card } from "@/components/primitives/card";
 import { Icon } from "@/components/primitives/icon";
-import type { Scene, Script, Shot } from "@/lib/scripts";
+import {
+  MAX_SCENES,
+  MAX_SHOTS,
+  applySceneDelete,
+  applySceneOrder,
+  type Scene,
+  type Script,
+  type Shot,
+} from "@/lib/scripts";
 import { SceneCard } from "./scene-card";
+import { SceneForm } from "./scene-form";
 import { ShotCard, type ShotInput } from "./shot-card";
+import { ShotForm } from "./shot-form";
 import { ShotProgress } from "./shot-progress";
 
 function SectionBar({
@@ -43,27 +78,90 @@ function SectionBar({
 
 type Tab = "naskah" | "shot" | "thumbnail";
 
+// Setiap scene dan shot punya id lokal supaya seret dan urutan tetap stabil.
+type SceneItem = Scene & { id: string };
+type ShotItem = Shot & { id: string };
+let seq = 0;
+const newId = () => `k${++seq}`;
+
+const ADD_BTN =
+  "flex h-12 w-full items-center justify-center rounded-2xl border border-dashed border-brand-border text-sm font-bold text-brand-muted transition-colors hover:border-brand-ink hover:text-brand-ink";
+
 // Dua kolom: naskah per scene (kiri) dan shot list (kanan), plus ide thumbnail.
+// Scene dan shot bisa diedit, ditambah, dihapus, dan diurutkan dengan seret.
 // Di HP ketiga bagian itu jadi tab supaya tidak perlu menggulir sangat panjang.
-export function ScriptView({ script, ideaId }: { script: Script; ideaId: string }) {
+export function ScriptView({
+  script,
+  ideaId,
+  onChange,
+}: {
+  script: Script;
+  ideaId: string;
+  // Dipanggil setiap isi script berubah, supaya header (jumlah scene, Salin Script) ikut mutakhir.
+  onChange?: (script: Script) => void;
+}) {
   const [tab, setTab] = useState<Tab>("naskah");
-  // Salinan lokal supaya hasil edit langsung tampil tanpa memuat ulang halaman.
-  const [scenes, setScenes] = useState<Scene[]>(script.scenes);
-  const [shots, setShots] = useState<Shot[]>(script.shots);
-  const [done, setDone] = useState<boolean[]>(() => script.shots.map((s) => s.done));
+  const [scenes, setScenes] = useState<SceneItem[]>(() =>
+    script.scenes.map((s) => ({ ...s, id: newId() }))
+  );
+  const [shots, setShots] = useState<ShotItem[]>(() =>
+    script.shots.map((s) => ({ ...s, id: newId() }))
+  );
+  const [addingScene, setAddingScene] = useState(false);
+  const [addingShot, setAddingShot] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    onChangeRef.current?.({
+      scenes: scenes.map(({ title, voiceover, visual }) => ({ title, voiceover, visual })),
+      shots: shots.map(({ scene, type, description, done }) => ({ scene, type, description, done })),
+      thumbnail_ideas: script.thumbnail_ideas,
+    });
+  }, [scenes, shots, script.thumbnail_ideas]);
+
+  // Mouse/sentuh: pegangan geser harus bergerak 5px dulu. Keyboard: Spasi lalu panah.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  // Tampilan langsung berubah; kalau server gagal, kembali ke keadaan sebelumnya.
+  function commit(
+    next: { scenes: SceneItem[]; shots: ShotItem[] },
+    run: () => Promise<{ error?: string }>
+  ) {
+    const prev = { scenes, shots };
+    setError(null);
+    setScenes(next.scenes);
+    setShots(next.shots);
+    startTransition(async () => {
+      const res = await run();
+      if (res.error) {
+        setError(res.error);
+        setScenes(prev.scenes);
+        setShots(prev.shots);
+      }
+    });
+  }
+
   function toggle(i: number) {
-    const next = !done[i];
-    setDone((prev) => prev.map((d, idx) => (idx === i ? next : d)));
+    const next = !shots[i].done;
+    setShots((prev) => prev.map((s, idx) => (idx === i ? { ...s, done: next } : s)));
     setError(null);
     startTransition(async () => {
       const res = await toggleShotDone(ideaId, i, next);
       if (res.error) {
         setError(res.error);
         // Gagal menyimpan: kembalikan centangnya.
-        setDone((prev) => prev.map((d, idx) => (idx === i ? !next : d)));
+        setShots((prev) => prev.map((s, idx) => (idx === i ? { ...s, done: !next } : s)));
       }
     });
   }
@@ -75,6 +173,7 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
       prev.map((s, idx) =>
         idx === i
           ? {
+              ...s,
               title: input.title.trim(),
               voiceover: input.voiceover.trim(),
               visual: input.visual.trim(),
@@ -91,22 +190,93 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
     setShots((prev) =>
       prev.map((s, idx) =>
         idx === i
-          ? {
-              ...s,
-              type: input.type.trim(),
-              description: input.description.trim(),
-              scene: input.scene,
-            }
+          ? { ...s, type: input.type.trim(), description: input.description.trim(), scene: input.scene }
           : s
       )
     );
     return null;
   }
 
+  async function createScene(input: Scene): Promise<string | null> {
+    const res = await addScene(ideaId, input);
+    if (res.error) return res.error;
+    setScenes((prev) => [
+      ...prev,
+      {
+        id: newId(),
+        title: input.title.trim(),
+        voiceover: input.voiceover.trim(),
+        visual: input.visual.trim(),
+      },
+    ]);
+    setAddingScene(false);
+    return null;
+  }
+
+  async function createShot(input: ShotInput): Promise<string | null> {
+    const res = await addShot(ideaId, input);
+    if (res.error) return res.error;
+    setShots((prev) => [
+      ...prev,
+      {
+        id: newId(),
+        type: input.type.trim(),
+        description: input.description.trim(),
+        scene: input.scene,
+        done: false,
+      },
+    ]);
+    setAddingShot(false);
+    return null;
+  }
+
+  function removeScene(i: number) {
+    const n = shots.filter((s) => s.scene === i + 1).length;
+    const msg =
+      n > 0
+        ? `Hapus Scene ${i + 1}? ${n} shot yang terkait ikut terhapus.`
+        : `Hapus Scene ${i + 1}?`;
+    if (!window.confirm(msg)) return;
+    commit(applySceneDelete(scenes, shots, i), () => deleteScene(ideaId, i));
+  }
+
+  function removeShot(i: number) {
+    if (!window.confirm(`Hapus Shot ${i + 1}?`)) return;
+    commit({ scenes, shots: shots.filter((_, idx) => idx !== i) }, () => deleteShot(ideaId, i));
+  }
+
+  function onSceneDragEnd(e: DragEndEvent) {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const from = scenes.findIndex((s) => s.id === active.id);
+    const to = scenes.findIndex((s) => s.id === over.id);
+    if (from < 0 || to < 0) return;
+    const order = arrayMove(
+      scenes.map((_, i) => i),
+      from,
+      to
+    );
+    commit(applySceneOrder(scenes, shots, order), () => moveScenes(ideaId, order));
+  }
+
+  function onShotDragEnd(e: DragEndEvent) {
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const from = shots.findIndex((s) => s.id === active.id);
+    const to = shots.findIndex((s) => s.id === over.id);
+    if (from < 0 || to < 0) return;
+    const order = arrayMove(
+      shots.map((_, i) => i),
+      from,
+      to
+    );
+    commit({ scenes, shots: order.map((o) => shots[o]) }, () => moveShots(ideaId, order));
+  }
+
   const shotNumbersFor = (sceneNo: number) =>
     shots.flatMap((s, i) => (s.scene === sceneNo ? [i + 1] : []));
 
-  const doneCount = done.filter(Boolean).length;
+  const doneCount = shots.filter((s) => s.done).length;
   const hasThumbs = script.thumbnail_ideas.length > 0;
 
   const tabs: { key: Tab; label: string; count: number }[] = [
@@ -142,6 +312,8 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
         ))}
       </div>
 
+      {error && <Alert>{error}</Alert>}
+
       <div
         className={`grid items-start gap-6 lg:grid-cols-12 ${
           tab === "thumbnail" ? "max-lg:hidden" : ""
@@ -158,15 +330,44 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
             title="Naskah Suara (Voiceover & Dialogue)"
             badge={`${scenes.length} Bagian`}
           />
-          {scenes.map((scene, i) => (
-            <SceneCard
-              key={i}
-              scene={scene}
-              index={i}
-              shotNumbers={shotNumbersFor(i + 1)}
-              onSave={(input) => saveScene(i, input)}
+          <DndContext
+            id="scene-dnd"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onSceneDragEnd}
+          >
+            <SortableContext items={scenes.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+              {scenes.map((scene, i) => (
+                <SceneCard
+                  key={scene.id}
+                  id={scene.id}
+                  scene={scene}
+                  index={i}
+                  shotNumbers={shotNumbersFor(i + 1)}
+                  canDelete={scenes.length > 1}
+                  onSave={(input) => saveScene(i, input)}
+                  onDelete={() => removeScene(i)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+
+          {addingScene ? (
+            <SceneForm
+              heading="Scene Baru"
+              initial={{ title: "", voiceover: "", visual: "" }}
+              idBase="scene-new"
+              submitLabel="Tambah"
+              onSave={createScene}
+              onCancel={() => setAddingScene(false)}
             />
-          ))}
+          ) : (
+            scenes.length < MAX_SCENES && (
+              <button type="button" onClick={() => setAddingScene(true)} className={ADD_BTN}>
+                + Tambah scene
+              </button>
+            )
+          )}
         </div>
 
         {/* Kanan: shot list */}
@@ -182,27 +383,52 @@ export function ScriptView({ script, ideaId }: { script: Script; ideaId: string 
             lime
           />
 
-          {error && <Alert>{error}</Alert>}
-
-          {shots.length === 0 ? (
+          {shots.length === 0 && !addingShot && (
             <Card className="p-6 text-sm text-brand-muted">
-              AI belum membuat shot list untuk script ini. Coba Buat Ulang.
+              Belum ada shot. Tambahkan sendiri, atau Buat Ulang untuk meminta AI membuatnya.
             </Card>
-          ) : (
-            <>
+          )}
+
+          <DndContext
+            id="shot-dnd"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onShotDragEnd}
+          >
+            <SortableContext items={shots.map((s) => s.id)} strategy={verticalListSortingStrategy}>
               {shots.map((shot, i) => (
                 <ShotCard
-                  key={i}
+                  key={shot.id}
+                  id={shot.id}
                   shot={shot}
                   number={i + 1}
-                  done={done[i] ?? false}
                   sceneCount={scenes.length}
                   onToggle={() => toggle(i)}
                   onSave={(input) => saveShot(i, input)}
+                  onDelete={() => removeShot(i)}
                 />
               ))}
-              <ShotProgress done={doneCount} total={shots.length} />
-            </>
+            </SortableContext>
+          </DndContext>
+
+          {shots.length > 0 && <ShotProgress done={doneCount} total={shots.length} />}
+
+          {addingShot ? (
+            <ShotForm
+              heading="Shot Baru"
+              initial={{ type: "", description: "", scene: 1 }}
+              sceneCount={scenes.length}
+              idBase="shot-new"
+              submitLabel="Tambah"
+              onSave={createShot}
+              onCancel={() => setAddingShot(false)}
+            />
+          ) : (
+            shots.length < MAX_SHOTS && (
+              <button type="button" onClick={() => setAddingShot(true)} className={ADD_BTN}>
+                + Tambah shot
+              </button>
+            )
           )}
         </div>
       </div>

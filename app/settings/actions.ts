@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { FREQUENCIES, NICHES } from "@/lib/profile";
 import { isPlatform } from "@/lib/ideas";
+import { isTone } from "@/lib/tones";
 
 export type SettingsState = { error?: string; ok?: boolean } | null;
 export type DeleteState = { error?: string; done?: boolean } | null;
@@ -18,6 +19,7 @@ export async function updateProfile(
   const niche = String(formData.get("niche") ?? "");
   const platforms = [...new Set(formData.getAll("platforms").map(String))];
   const frequency = String(formData.get("frequency") ?? "");
+  const tone = String(formData.get("tone") ?? "");
 
   // Validasi di server: jangan percaya data dari browser.
   if (!hasValue(NICHES, niche)) return { error: "Pilih niche dulu." };
@@ -27,6 +29,7 @@ export async function updateProfile(
   if (!hasValue(FREQUENCIES, frequency)) {
     return { error: "Pilih frekuensi posting." };
   }
+  if (!isTone(tone)) return { error: "Pilih gaya bahasa bawaan." };
 
   const { supabase, userId } = await requireUser();
   const { error } = await supabase.from("profiles").upsert({
@@ -34,6 +37,7 @@ export async function updateProfile(
     niche,
     platforms,
     posting_frequency: frequency,
+    default_tone: tone,
     onboarded: true,
   });
 

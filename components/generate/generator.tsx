@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { generateIdeasAction, type GenerateState } from "@/app/generate/actions";
 import { Card } from "@/components/primitives/card";
 import type { Platform } from "@/lib/ideas";
-import { DEFAULT_TONE, type Tone } from "@/lib/tones";
+import type { Tone } from "@/lib/tones";
 import { GenerateCta } from "./generate-cta";
 import { GenerateHero } from "./generate-hero";
 import { ParameterPanel } from "./parameter-panel";
@@ -14,11 +14,13 @@ import { Results, ResultsSkeleton } from "./results";
 export function Generator({
   nicheName,
   defaultPlatform,
+  defaultTone,
   initialRemaining,
   initialTopic = "",
 }: {
   nicheName: string;
   defaultPlatform: Platform;
+  defaultTone: Tone;
   initialRemaining: number | null;
   initialTopic?: string;
 }) {
@@ -29,7 +31,7 @@ export function Generator({
   // Dikontrol lewat state supaya isi form tidak ter-reset setelah generate.
   const [topic, setTopic] = useState(initialTopic);
   const [platform, setPlatform] = useState<Platform>(defaultPlatform);
-  const [tone, setTone] = useState<Tone>(DEFAULT_TONE);
+  const [tone, setTone] = useState<Tone>(defaultTone);
 
   // Di HP panel hasil ada di bawah form: gulir ke sana saat generate dimulai.
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export function Generator({
   function reset() {
     setTopic("");
     setPlatform(defaultPlatform);
-    setTone(DEFAULT_TONE);
+    setTone(defaultTone);
   }
 
   return (

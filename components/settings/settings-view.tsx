@@ -13,7 +13,7 @@ export function SettingsView({
   scheduledCount,
 }: {
   email?: string;
-  initial: { niche: string; platforms: string[]; frequency: string };
+  initial: { niche: string; platforms: string[]; frequency: string; tone: string };
   remaining: number | null;
   ideaCount: number;
   scriptCount: number;

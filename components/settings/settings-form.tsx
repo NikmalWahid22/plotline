@@ -7,6 +7,13 @@ import { Icon, type IconName } from "@/components/primitives/icon";
 import { FREQUENCY_ICON, NICHE_ICON, PLATFORM_ICON } from "@/components/onboarding/icons";
 import { PLATFORMS } from "@/lib/ideas";
 import { FREQUENCIES, NICHES, type Option } from "@/lib/profile";
+import { TONES, type Tone } from "@/lib/tones";
+
+const TONE_ICON: Record<Tone, IconName> = {
+  santai: "bolt",
+  storytelling: "book",
+  kontroversial: "help",
+};
 
 const PLATFORM_OPTIONS: Option[] = PLATFORMS.map((p) => ({
   value: p.value,
@@ -58,18 +65,20 @@ function Group({ title, hint, children }: { title: string; hint: string; childre
 export function SettingsForm({
   initial,
 }: {
-  initial: { niche: string; platforms: string[]; frequency: string };
+  initial: { niche: string; platforms: string[]; frequency: string; tone: string };
 }) {
   const [niche, setNiche] = useState(initial.niche);
   const [platforms, setPlatforms] = useState<string[]>(initial.platforms);
   const [frequency, setFrequency] = useState(initial.frequency);
+  const [tone, setTone] = useState(initial.tone);
   const [state, action, pending] = useActionState<SettingsState, FormData>(updateProfile, null);
 
   const dirty =
     niche !== initial.niche ||
     frequency !== initial.frequency ||
+    tone !== initial.tone ||
     [...platforms].sort().join() !== [...initial.platforms].sort().join();
-  const valid = niche !== "" && platforms.length > 0 && frequency !== "";
+  const valid = niche !== "" && platforms.length > 0 && frequency !== "" && tone !== "";
 
   function togglePlatform(value: string) {
     setPlatforms((prev) =>
@@ -81,6 +90,7 @@ export function SettingsForm({
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="niche" value={niche} />
       <input type="hidden" name="frequency" value={frequency} />
+      <input type="hidden" name="tone" value={tone} />
       {platforms.map((p) => (
         <input key={p} type="hidden" name="platforms" value={p} />
       ))}
@@ -100,6 +110,12 @@ export function SettingsForm({
       <Group title="Frekuensi Unggah" hint="Target per minggu">
         {FREQUENCIES.map((o) => (
           <Pill key={o.value} label={`${o.value}x · ${o.desc}`} icon={FREQUENCY_ICON[o.value]} tone="lime" selected={frequency === o.value} onSelect={() => setFrequency(o.value)} />
+        ))}
+      </Group>
+
+      <Group title="Gaya Bahasa Bawaan" hint="Dipakai otomatis di Generate">
+        {TONES.map((o) => (
+          <Pill key={o.value} label={o.label} icon={TONE_ICON[o.value]} tone="lime" selected={tone === o.value} onSelect={() => setTone(o.value)} />
         ))}
       </Group>
 

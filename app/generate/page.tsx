@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Generator } from "@/components/generate/generator";
 import { GenerateHero } from "@/components/generate/generate-hero";
 import { isPlatform, type Platform } from "@/lib/ideas";
+import { DEFAULT_TONE, isTone, type Tone } from "@/lib/tones";
 
 export const metadata: Metadata = { title: "Generate ide | Plotline" };
 
@@ -38,9 +39,15 @@ async function GenerateContent({
   const first = profile.platforms?.[0] ?? "";
   const defaultPlatform: Platform = isPlatform(first) ? first : "tiktok";
 
+  // Gaya bahasa awal: pilihan di Pengaturan, kalau valid.
+  const defaultTone = isTone(profile.default_tone ?? "")
+    ? (profile.default_tone as Tone)
+    : DEFAULT_TONE;
+
   return (
     <AppShell current="generate" email={email}>
       <Generator
+        defaultTone={defaultTone}
         nicheName={nicheLabel(profile.niche)}
         defaultPlatform={defaultPlatform}
         initialRemaining={remaining}

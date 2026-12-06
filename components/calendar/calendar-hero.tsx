@@ -1,3 +1,5 @@
+import { Icon } from "@/components/primitives/icon";
+
 export function CalendarHero({
   scheduledThisWeek,
   backlog,
@@ -22,6 +24,15 @@ export function CalendarHero({
           Tarik ide dari backlog ke hari tayang, atau tambahkan lewat tombol di tiap hari.
           Geser ke samping untuk melihat hari lain.
         </p>
+        {/* <a>, bukan <Link>: ini unduhan file, bukan halaman. */}
+        <a
+          href="/calendar/export"
+          download="plotline-jadwal.ics"
+          className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold shadow-card transition hover:brightness-95 sm:mt-5"
+        >
+          <Icon name="calendar" className="h-4 w-4" />
+          Ekspor .ics
+        </a>
       </div>
 
       <div className="flex w-full gap-3 lg:w-auto">

@@ -11,6 +11,8 @@ export type Profile = {
   niche: string | null;
   platforms: string[] | null;
   posting_frequency: string | null;
+  // Gaya bahasa bawaan untuk Generate ("santai", "storytelling", "kontroversial").
+  default_tone: string | null;
 };
 
 export type AuthContext = {
@@ -40,7 +42,7 @@ export async function getProfile(
 ): Promise<Profile | null> {
   const { data } = await supabase
     .from("profiles")
-    .select("onboarded, niche, platforms, posting_frequency")
+    .select("onboarded, niche, platforms, posting_frequency, default_tone")
     .eq("id", userId)
     .maybeSingle();
 
@@ -57,3 +59,4 @@ export async function requireOnboardedUser(): Promise<
 
   return { ...ctx, profile };
 }
+

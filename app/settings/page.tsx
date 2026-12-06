@@ -6,6 +6,7 @@ import { getRemainingQuota } from "@/lib/quota";
 import { AppShell } from "@/components/layout/app-shell";
 import { SettingsView } from "@/components/settings/settings-view";
 import { isPlatform } from "@/lib/ideas";
+import { DEFAULT_TONE, isTone } from "@/lib/tones";
 
 export const metadata: Metadata = { title: "Pengaturan | Plotline" };
 
@@ -44,6 +45,7 @@ async function SettingsContent() {
           niche: profile.niche ?? "",
           platforms: (profile.platforms ?? []).filter(isPlatform),
           frequency: profile.posting_frequency ?? "",
+          tone: isTone(profile.default_tone ?? "") ? (profile.default_tone as string) : DEFAULT_TONE,
         }}
       />
     </AppShell>

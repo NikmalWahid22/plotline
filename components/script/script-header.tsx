@@ -9,6 +9,7 @@ import { PLATFORMS, STATUSES, type Platform, type Status } from "@/lib/ideas";
 import { formatDuration, type Script } from "@/lib/scripts";
 
 type Props = {
+  ideaId: string;
   title: string;
   hook: string | null;
   platform: Platform;
@@ -122,6 +123,19 @@ export function ScriptHeader(p: Props) {
               <Icon name="copy" className="h-[18px] w-[18px]" />
               {copied ? "Tersalin" : "Salin Script"}
             </button>
+          )}
+
+          {p.script && p.script.shots.length > 0 && (
+            // Tab baru: lembar cetak punya tampilan sendiri tanpa menu aplikasi.
+            <a
+              href={`/ideas/${p.ideaId}/cetak`}
+              target="_blank"
+              rel="noopener"
+              className={`${PILL} bg-brand-bg hover:bg-brand-border max-sm:flex-1 max-sm:justify-center`}
+            >
+              <Icon name="film" className="h-[18px] w-[18px]" />
+              Cetak Shot List
+            </a>
           )}
 
           <button

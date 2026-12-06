@@ -64,6 +64,7 @@ export function ScriptPanel({
   return (
     <div className="flex flex-col gap-4">
       <ScriptHeader
+        ideaId={idea.id}
         title={idea.title}
         hook={idea.hook}
         platform={idea.platform}

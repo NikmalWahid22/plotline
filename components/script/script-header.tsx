@@ -6,7 +6,7 @@ import { Card } from "@/components/primitives/card";
 import { Icon, type IconName } from "@/components/primitives/icon";
 import { DAILY_LIMIT } from "@/lib/constants";
 import { PLATFORMS, STATUSES, type Platform, type Status } from "@/lib/ideas";
-import type { Script } from "@/lib/scripts";
+import { formatDuration, type Script } from "@/lib/scripts";
 
 type Props = {
   title: string;
@@ -50,7 +50,10 @@ export function ScriptHeader(p: Props) {
   async function copyScript() {
     if (!p.script) return;
     const text = p.script.scenes
-      .map((s, i) => `[SCENE ${i + 1}: ${s.title.toUpperCase()}]\n${s.voiceover}`)
+      .map((s, i) => {
+        const head = `[SCENE ${i + 1}: ${s.title.toUpperCase()}${s.duration ? ` (${formatDuration(s.duration)})` : ""}]`;
+        return `${head}\n${s.voiceover}${s.voice_note ? `\n(Suara: ${s.voice_note})` : ""}`;
+      })
       .join("\n\n");
     try {
       await navigator.clipboard.writeText(text);

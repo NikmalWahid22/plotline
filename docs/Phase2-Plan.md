@@ -42,20 +42,20 @@ Mulai dari quick wins di `PHASE2-STITCH-GAP.md` bagian 0, karena datanya sudah a
 
 | # | Pekerjaan | Usaha | Selesai jika |
 |---|---|---|---|
-| 1 | **Edit ide** (judul, hook, platform) | S–M | Ide bisa diubah dari kartu, perubahan tetap setelah refresh, divalidasi di server |
-| 2 | Tampilkan **hook di kartu backlog** Kalender | S | Kartu backlog menampilkan hook satu baris |
-| 3 | **Progress shot list** ("3 / 8 shot") di kartu Syuting | S | Angka cocok dengan centang di halaman script |
-| 4 | Statistik **"Terbit minggu ini"** (bukan total) | S | Hanya menghitung ide terbit dalam 7 hari terakhir. Butuh `published_at` |
-| 5 | Tombol **"+" di tiap kolom** Papan | S | Ide baru langsung masuk ke kolom yang dipilih |
-| 6 | **Target rilis** ("n konten per hari") dari frekuensi posting di profil | S | Tampil di header Kalender, dihitung dari data profil |
+| 1 ✅ | **Edit ide** (judul, hook, platform) | S–M | Ide bisa diubah dari kartu, perubahan tetap setelah refresh, divalidasi di server |
+| 2 ✅ | Tampilkan **hook di kartu backlog** Kalender | S | Kartu backlog menampilkan hook satu baris |
+| 3 ✅ | **Progress shot list** ("3 / 8 shot") di kartu Syuting | S | Angka cocok dengan centang di halaman script |
+| 4 ✅ | Statistik **"Terbit minggu ini"** (bukan total) | S | Hanya menghitung ide terbit dalam 7 hari terakhir. Butuh `published_at` |
+| 5 ✅ | Tombol **"+" di tiap kolom** Papan | S | Ide baru langsung masuk ke kolom yang dipilih |
+| 6 ✅ | **Target rilis** ("n konten per minggu") dari frekuensi posting di profil | S | Tampil di header Kalender, dihitung dari data profil |
 
 ## Sprint 3: Inti produk, bagian dua (4 sesi)
 
 | # | Pekerjaan | Usaha | Selesai jika |
 |---|---|---|---|
-| 1 | **Edit script** (naskah dan shot) | M | Setiap scene dan shot bisa diubah dan disimpan ke database. "Buat Ulang" tetap bisa menimpa dengan peringatan |
-| 2 | **Tambah, hapus, dan urutkan scene** | M | Scene baru bisa ditambah manual, urutan tersimpan |
-| 3 | **Seret Kalender ke dnd-kit** | M | Seret ide ke hari lain jalan dengan mouse dan sentuh. Tombol "Tambah" di HP tetap ada |
+| 1 ✅ | **Edit script** (naskah dan shot) | M | Setiap scene dan shot bisa diubah dan disimpan ke database. "Buat Ulang" tetap bisa menimpa dengan peringatan |
+| 2 ✅ | **Tambah, hapus, dan urutkan scene** | M | Scene baru bisa ditambah manual, urutan tersimpan |
+| 3 ✅ | **Seret Kalender ke dnd-kit** | M | Seret ide ke hari lain jalan dengan mouse dan sentuh. Tombol "Tambah" di HP tetap ada |
 
 ## Sprint 4: Output AI dan ekspor (4 sesi)
 

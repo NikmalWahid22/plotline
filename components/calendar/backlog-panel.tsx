@@ -1,6 +1,9 @@
+"use client";
+
+import { useDroppable } from "@dnd-kit/core";
 import Link from "next/link";
 import { Icon } from "@/components/primitives/icon";
-import { PlatformChip } from "@/components/ideas/platform-chip";
+import { BacklogCard } from "@/components/calendar/backlog-card";
 import type { CalendarIdea } from "@/lib/calendar";
 
 // Ide yang belum punya tanggal. Kartunya bisa diseret ke hari; menjatuhkan kartu
@@ -8,29 +11,21 @@ import type { CalendarIdea } from "@/lib/calendar";
 export function BacklogPanel({
   ideas,
   dragging,
-  onDragStart,
-  onDragEnd,
-  onDrop,
 }: {
   ideas: CalendarIdea[];
   dragging: boolean;
-  onDragStart: (id: string) => void;
-  onDragEnd: () => void;
-  onDrop: (id: string) => void;
 }) {
+  const { setNodeRef, isOver } = useDroppable({ id: "backlog" });
+
   return (
     <aside
-      onDragOver={(e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        const id = e.dataTransfer.getData("text/plain");
-        if (id) onDrop(id);
-      }}
+      ref={setNodeRef}
       className={`flex flex-col rounded-card bg-white p-6 shadow-card ${
-        dragging ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple/40" : ""
+        isOver
+          ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple"
+          : dragging
+            ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple/40"
+            : ""
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -47,32 +42,7 @@ export function BacklogPanel({
             Semua ide sudah dijadwalkan.
           </div>
         ) : (
-          ideas.map((idea) => (
-            <article
-              key={idea.id}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData("text/plain", idea.id);
-                e.dataTransfer.effectAllowed = "move";
-                onDragStart(idea.id);
-              }}
-              onDragEnd={onDragEnd}
-              className="cursor-grab rounded-2xl bg-brand-bg p-4 active:cursor-grabbing"
-            >
-              <div className="flex items-start gap-2">
-                <h3 className="line-clamp-2 flex-1 text-sm font-bold leading-snug">{idea.title}</h3>
-                <Icon name="grip" className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted" />
-              </div>
-              {idea.hook && (
-                <p className="mt-1.5 line-clamp-2 text-xs font-medium italic text-brand-muted">
-                  &ldquo;{idea.hook}&rdquo;
-                </p>
-              )}
-              <div className="mt-3">
-                <PlatformChip platform={idea.platform} />
-              </div>
-            </article>
-          ))
+          ideas.map((idea) => <BacklogCard key={idea.id} idea={idea} />)
         )}
       </div>
 

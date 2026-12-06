@@ -4,7 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { useState } from "react";
 import { Card } from "@/components/primitives/card";
 import { Icon } from "@/components/primitives/icon";
-import type { Scene } from "@/lib/scripts";
+import { formatDuration, type Scene, type SceneInput } from "@/lib/scripts";
 import { DragHandle } from "./drag-handle";
 import { SceneForm } from "./scene-form";
 
@@ -27,7 +27,7 @@ export function SceneCard({
   index: number;
   shotNumbers: number[];
   canDelete: boolean;
-  onSave: (input: Scene) => Promise<string | null>;
+  onSave: (input: SceneInput) => Promise<string | null>;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -76,6 +76,11 @@ export function SceneCard({
           <h3 className="min-w-0 flex-1 text-base font-bold uppercase leading-tight tracking-tight sm:text-lg">
             Scene {index + 1}: {scene.title}
           </h3>
+          {scene.duration && (
+            <span className="shrink-0 rounded-full bg-brand-bg px-2 py-0.5 text-[11px] font-bold text-brand-muted">
+              {formatDuration(scene.duration)}
+            </span>
+          )}
           <button type="button" onClick={() => setEditing(true)} className={TEXT_BTN}>
             Edit
           </button>
@@ -94,6 +99,11 @@ export function SceneCard({
           <p className="text-base font-semibold leading-relaxed sm:text-lg">
             &ldquo;{scene.voiceover}&rdquo;
           </p>
+          {scene.voice_note && (
+            <p className="mt-2 border-t border-brand-border pt-2 text-sm font-medium text-brand-muted">
+              <span className="font-bold text-brand-ink">Suara:</span> {scene.voice_note}
+            </p>
+          )}
         </div>
 
         <div className="grid gap-2 md:grid-cols-2">

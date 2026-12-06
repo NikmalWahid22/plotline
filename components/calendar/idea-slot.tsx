@@ -1,33 +1,32 @@
+"use client";
+
+import { useDraggable } from "@dnd-kit/core";
 import Link from "next/link";
 import { Icon } from "@/components/primitives/icon";
 import { PlatformChip } from "@/components/ideas/platform-chip";
 import { STATUSES } from "@/lib/ideas";
 import type { CalendarIdea } from "@/lib/calendar";
 
-// Kartu ide kecil di dalam kolom hari. Bisa diseret ke hari lain atau ke backlog.
+// Kartu ide kecil di dalam kolom hari. Bisa diseret (mouse atau sentuh) ke hari lain
+// atau ke backlog. Kartu asli memudar selama diseret; yang bergerak adalah DragOverlay.
 export function IdeaSlot({
   idea,
-  onDragStart,
-  onDragEnd,
   onUnschedule,
 }: {
   idea: CalendarIdea;
-  onDragStart: (id: string) => void;
-  onDragEnd: () => void;
   onUnschedule: (id: string) => void;
 }) {
   const status = STATUSES.find((s) => s.value === idea.status)?.label;
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: idea.id });
 
   return (
     <article
-      draggable
-      onDragStart={(e) => {
-        e.dataTransfer.setData("text/plain", idea.id);
-        e.dataTransfer.effectAllowed = "move";
-        onDragStart(idea.id);
-      }}
-      onDragEnd={onDragEnd}
-      className="cursor-grab rounded-2xl bg-white p-4 shadow-card active:cursor-grabbing"
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className={`cursor-grab touch-manipulation rounded-2xl bg-white p-4 shadow-card active:cursor-grabbing ${
+        isDragging ? "opacity-40" : ""
+      }`}
     >
       <div className="flex items-start gap-2">
         <h3 className="line-clamp-3 flex-1 text-sm font-bold leading-snug">{idea.title}</h3>

@@ -5,9 +5,7 @@ import { Alert } from "@/components/primitives/alert";
 import { Button } from "@/components/primitives/button";
 import { Card } from "@/components/primitives/card";
 import { Input, Label, Textarea } from "@/components/primitives/field";
-import { LIMITS } from "@/lib/scripts";
-
-export type ShotInput = { type: string; description: string; scene: number };
+import { LIMITS, ROLLS, type ShotInput } from "@/lib/scripts";
 
 // Form untuk mengubah atau menambah satu shot.
 // `onSave` mengembalikan pesan error, atau null kalau berhasil.
@@ -31,13 +29,16 @@ export function ShotForm({
   const [type, setType] = useState(initial.type);
   const [description, setDescription] = useState(initial.description);
   const [scene, setScene] = useState(initial.scene);
+  const [camera, setCamera] = useState(initial.camera ?? "");
+  const [duration, setDuration] = useState(initial.duration ? String(initial.duration) : "");
+  const [roll, setRoll] = useState(initial.roll ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
     setSaving(true);
     setError(null);
-    const err = await onSave({ type, description, scene });
+    const err = await onSave({ type, description, scene, camera, duration, roll });
     setSaving(false);
     if (err) setError(err);
   }
@@ -88,6 +89,50 @@ export function ShotForm({
             </option>
           ))}
         </select>
+      </div>
+
+      <div>
+        <Label htmlFor={`${idBase}-camera`}>
+          Spesifikasi kamera <span className="font-normal text-brand-muted">(opsional)</span>
+        </Label>
+        <Input
+          id={`${idBase}-camera`}
+          value={camera}
+          maxLength={LIMITS.camera}
+          placeholder="Eye-level, 35mm, handheld pelan..."
+          onChange={(e) => setCamera(e.target.value)}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor={`${idBase}-roll`}>A-Roll / B-Roll</Label>
+          <select
+            id={`${idBase}-roll`}
+            value={roll}
+            onChange={(e) => setRoll(e.target.value)}
+            className="h-11 w-full rounded-2xl border border-brand-border bg-white px-4 outline-none focus:border-brand-ink"
+          >
+            <option value="">Belum dipilih</option>
+            {ROLLS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor={`${idBase}-dur`}>Durasi (detik)</Label>
+          <Input
+            id={`${idBase}-dur`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={LIMITS.shotDuration}
+            value={duration}
+            onChange={(e) => setDuration(e.target.value)}
+          />
+        </div>
       </div>
 
       {error && <Alert>{error}</Alert>}

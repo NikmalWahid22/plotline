@@ -33,8 +33,17 @@ const RESPONSE_SCHEMA = {
           title: { type: "string", description: "Nama scene, misalnya Hook, Masalah, Solusi, CTA." },
           voiceover: { type: "string", description: "Kalimat yang diucapkan di scene ini." },
           visual: { type: "string", description: "Apa yang tampil di layar." },
+          duration: {
+            type: "integer",
+            description: "Perkiraan durasi scene dalam detik. Total semua scene harus sesuai format video.",
+          },
+          voice_note: {
+            type: "string",
+            description:
+              "Instruksi suara singkat: nada, tempo, serta musik atau efek suara kalau perlu. Satu kalimat.",
+          },
         },
-        required: ["title", "voiceover", "visual"],
+        required: ["title", "voiceover", "visual", "duration", "voice_note"],
       },
     },
     shots: {
@@ -45,8 +54,20 @@ const RESPONSE_SCHEMA = {
           scene: { type: "integer", description: "Nomor scene, mulai dari 1." },
           type: { type: "string", description: "Jenis shot, misalnya close-up, screen recording, over-the-shoulder." },
           description: { type: "string", description: "Apa yang direkam." },
+          duration: { type: "integer", description: "Perkiraan durasi shot dalam detik." },
+          camera: {
+            type: "string",
+            description:
+              "Spesifikasi kamera singkat: sudut, framing atau lensa, dan gerakan. Contoh: eye-level, 35mm, handheld pelan.",
+          },
+          roll: {
+            type: "string",
+            enum: ["a_roll", "b_roll"],
+            description:
+              "a_roll = footage utama (kreator bicara ke kamera atau layar utama). b_roll = footage pendukung (detail, cutaway, ilustrasi).",
+          },
         },
-        required: ["scene", "type", "description"],
+        required: ["scene", "type", "description", "duration", "camera", "roll"],
       },
     },
     thumbnail_ideas: {
@@ -73,7 +94,10 @@ export async function generateScript(input: {
     input.hook ? `Hook: ${input.hook}` : "",
     "</ide>",
     "",
-    "Buat script lengkap: scene (voiceover dan visual), shot list per scene, dan 3 ide thumbnail.",
+    "Buat script lengkap: scene (voiceover, visual, durasi, dan instruksi suara), shot list per scene",
+    "(jenis, deskripsi, durasi, spesifikasi kamera, dan A-Roll atau B-Roll), serta 3 ide thumbnail.",
+    "Durasi dalam detik. Jumlah durasi semua scene harus masuk akal untuk format di atas.",
+    "Spesifikasi kamera harus bisa dikerjakan dengan HP atau kamera sederhana.",
     "Scene pertama harus memakai hook di atas kalau ada.",
   ]
     .filter(Boolean)

@@ -3,11 +3,9 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { useState } from "react";
 import { Card } from "@/components/primitives/card";
-import type { Shot } from "@/lib/scripts";
+import { ROLLS, formatDuration, type Shot, type ShotInput } from "@/lib/scripts";
 import { DragHandle } from "./drag-handle";
-import { ShotForm, type ShotInput } from "./shot-form";
-
-export type { ShotInput };
+import { ShotForm } from "./shot-form";
 
 const TEXT_BTN =
   "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-muted hover:bg-brand-bg hover:text-brand-ink";
@@ -48,7 +46,14 @@ export function ShotCard({
       <div ref={setNodeRef} style={style}>
         <ShotForm
           heading={`Edit Shot ${number}`}
-          initial={{ type: shot.type, description: shot.description, scene: shot.scene }}
+          initial={{
+            type: shot.type,
+            description: shot.description,
+            scene: shot.scene,
+            camera: shot.camera,
+            duration: shot.duration,
+            roll: shot.roll,
+          }}
           sceneCount={sceneCount}
           idBase={`shot-${id}`}
           onSave={async (input) => {
@@ -89,7 +94,32 @@ export function ShotCard({
           </button>
         </div>
 
+        {(shot.roll || shot.duration) && (
+          <div className="flex flex-wrap gap-1.5">
+            {shot.roll && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  shot.roll === "a_roll" ? "bg-brand-lime" : "bg-brand-sky"
+                }`}
+              >
+                {ROLLS.find((r) => r.value === shot.roll)?.label}
+              </span>
+            )}
+            {shot.duration && (
+              <span className="rounded-full bg-brand-bg px-2 py-0.5 text-[11px] font-bold text-brand-muted">
+                {formatDuration(shot.duration)}
+              </span>
+            )}
+          </div>
+        )}
+
         <p className={shot.done ? "text-brand-muted line-through" : ""}>{shot.description}</p>
+
+        {shot.camera && (
+          <p className="text-sm font-medium text-brand-muted">
+            <span className="font-bold text-brand-ink">Kamera:</span> {shot.camera}
+          </p>
+        )}
 
         <div className="flex items-center justify-between pt-1">
           <span className="text-xs font-semibold text-brand-muted">

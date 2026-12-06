@@ -1,3 +1,6 @@
+"use client";
+
+import { useDroppable } from "@dnd-kit/core";
 import { Icon } from "@/components/primitives/icon";
 import { IdeaSlot } from "@/components/calendar/idea-slot";
 import { dayInfo } from "@/lib/dates";
@@ -12,9 +15,6 @@ export function DayColumn({
   pickerOpen,
   onTogglePicker,
   onPick,
-  onDrop,
-  onDragStart,
-  onDragEnd,
   onUnschedule,
 }: {
   dateKey: string;
@@ -25,34 +25,30 @@ export function DayColumn({
   pickerOpen: boolean;
   onTogglePicker: () => void;
   onPick: (id: string) => void;
-  onDrop: (id: string) => void;
-  onDragStart: (id: string) => void;
-  onDragEnd: () => void;
   onUnschedule: (id: string) => void;
 }) {
   const { day, dayName, month } = dayInfo(dateKey);
+  const { setNodeRef, isOver } = useDroppable({ id: dateKey });
 
   return (
     <section
+      ref={setNodeRef}
       data-today={isToday || undefined}
       aria-label={`${dayName} ${day} ${month}`}
-      onDragOver={(e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        const id = e.dataTransfer.getData("text/plain");
-        if (id) onDrop(id);
-      }}
       className={`relative flex min-h-[26rem] snap-start flex-col rounded-3xl p-4 transition ${
         isToday ? "bg-brand-bg ring-2 ring-inset ring-brand-lime" : "bg-brand-bg/70"
-      } ${dragging ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple/40" : ""}`}
+      } ${
+        isOver
+          ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple bg-brand-lime/25"
+          : dragging
+            ? "outline-dashed outline-2 -outline-offset-4 outline-brand-purple/40"
+            : ""
+      }`}
     >
       <header className="flex items-start justify-between gap-2 px-1 pb-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-brand-muted">{dayName}</p>
-          <p className="mt-1 text-3xl font-extrabold leading-none">{day}</p>
+          <p className="mt-1 text-stat">{day}</p>
           <p className="mt-1 text-xs font-semibold text-brand-muted">{month}</p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -65,13 +61,7 @@ export function DayColumn({
 
       <div className="flex flex-1 flex-col gap-3">
         {ideas.map((idea) => (
-          <IdeaSlot
-            key={idea.id}
-            idea={idea}
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-            onUnschedule={onUnschedule}
-          />
+          <IdeaSlot key={idea.id} idea={idea} onUnschedule={onUnschedule} />
         ))}
 
         {ideas.length === 0 && (

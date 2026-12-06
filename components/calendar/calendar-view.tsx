@@ -1,5 +1,19 @@
 "use client";
 
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  pointerWithin,
+  rectIntersection,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { scheduleIdea } from "@/app/calendar/actions";
 import { Alert } from "@/components/primitives/alert";
@@ -8,12 +22,19 @@ import { CalendarHero } from "@/components/calendar/calendar-hero";
 import { CalendarControls } from "@/components/calendar/calendar-controls";
 import { DayColumn } from "@/components/calendar/day-column";
 import { BacklogPanel } from "@/components/calendar/backlog-panel";
+import { IdeaPreview } from "@/components/calendar/idea-preview";
 import { MobileWeek } from "@/components/calendar/mobile-week";
 import { addDays, weekDays } from "@/lib/dates";
 import type { CalendarIdea } from "@/lib/calendar";
 import type { Platform } from "@/lib/ideas";
 
 export type PlatformFilter = "all" | Platform;
+
+// Pointer dulu (kolom yang sedang ditunjuk), baru cadangan ke irisan kotak.
+const collision: CollisionDetection = (args) => {
+  const hit = pointerWithin(args);
+  return hit.length > 0 ? hit : rectIntersection(args);
+};
 
 export function CalendarView({
   ideas,
@@ -34,6 +55,14 @@ export function CalendarView({
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const scroller = useRef<HTMLDivElement>(null);
+
+  // Mouse: geser 8px dulu supaya klik "Buka" dan "Lepas" tetap jalan. Sentuh: tahan
+  // sebentar supaya menggeser untuk menggulir tidak terbaca sebagai seret kartu.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
+    useSensor(KeyboardSensor)
+  );
 
   const days = useMemo(() => weekDays(weekStart), [weekStart]);
 
@@ -86,6 +115,20 @@ export function CalendarView({
     });
   }
 
+  function onDragStart(e: DragStartEvent) {
+    setDraggingId(String(e.active.id));
+  }
+
+  function onDragEnd(e: DragEndEvent) {
+    const id = String(e.active.id);
+    const over = e.over ? String(e.over.id) : null;
+    setDraggingId(null);
+    if (over === "backlog") schedule(id, null);
+    else if (over && days.includes(over)) schedule(id, over);
+  }
+
+  const dragged = draggingId ? all.find((i) => i.id === draggingId) : undefined;
+
   function scrollBy(dir: 1 | -1) {
     scroller.current?.scrollBy({ left: dir * 480, behavior: "smooth" });
   }
@@ -119,7 +162,15 @@ export function CalendarView({
         />
       </div>
 
-      {/* Desktop: matriks 7 kolom + backlog di samping */}
+      {/* Desktop: matriks 7 kolom + backlog di samping. Seret dengan mouse atau sentuh. */}
+      <DndContext
+        id="calendar-dnd"
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setDraggingId(null)}
+      >
       <div className="grid gap-6 max-lg:hidden lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <section className="min-w-0 rounded-card bg-white p-6 shadow-card">
           <div className="mb-5 flex items-center justify-between gap-3">
@@ -161,9 +212,6 @@ export function CalendarView({
                   pickerOpen={pickerDay === key}
                   onTogglePicker={() => setPickerDay(pickerDay === key ? null : key)}
                   onPick={(id) => schedule(id, key)}
-                  onDrop={(id) => schedule(id, key)}
-                  onDragStart={setDraggingId}
-                  onDragEnd={() => setDraggingId(null)}
                   onUnschedule={(id) => schedule(id, null)}
                 />
               ))}
@@ -171,14 +219,14 @@ export function CalendarView({
           </div>
         </section>
 
-        <BacklogPanel
-          ideas={backlog}
-          dragging={draggingId !== null}
-          onDragStart={setDraggingId}
-          onDragEnd={() => setDraggingId(null)}
-          onDrop={(id) => schedule(id, null)}
-        />
+        <BacklogPanel ideas={backlog} dragging={draggingId !== null} />
       </div>
+
+      {/* Kartu yang bergerak mengikuti kursor/jari. Di luar kotak gulir, jadi tidak terpotong. */}
+      <DragOverlay dropAnimation={null}>
+        {dragged ? <IdeaPreview idea={dragged} /> : null}
+      </DragOverlay>
+      </DndContext>
 
       {pickerDay && (
         <button

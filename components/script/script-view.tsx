@@ -35,13 +35,19 @@ import {
   MAX_SHOTS,
   applySceneDelete,
   applySceneOrder,
+  cleanSceneInput,
+  cleanShotInput,
+  formatDuration,
+  totalDuration,
   type Scene,
+  type SceneInput,
   type Script,
   type Shot,
+  type ShotInput,
 } from "@/lib/scripts";
 import { SceneCard } from "./scene-card";
 import { SceneForm } from "./scene-form";
-import { ShotCard, type ShotInput } from "./shot-card";
+import { ShotCard } from "./shot-card";
 import { ShotForm } from "./shot-form";
 import { ShotProgress } from "./shot-progress";
 
@@ -84,6 +90,12 @@ type ShotItem = Shot & { id: string };
 let seq = 0;
 const newId = () => `k${++seq}`;
 
+// Memberi id lokal dan membuang field opsional yang kosong (undefined).
+function withId<T extends object>(value: T, id: string): T & { id: string } {
+  const clean = Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
+  return { ...(clean as T), id };
+}
+
 const ADD_BTN =
   "flex h-12 w-full items-center justify-center rounded-2xl border border-dashed border-brand-border text-sm font-bold text-brand-muted transition-colors hover:border-brand-ink hover:text-brand-ink";
 
@@ -121,8 +133,8 @@ export function ScriptView({
       return;
     }
     onChangeRef.current?.({
-      scenes: scenes.map(({ title, voiceover, visual }) => ({ title, voiceover, visual })),
-      shots: shots.map(({ scene, type, description, done }) => ({ scene, type, description, done })),
+      scenes: scenes.map(({ id: _id, ...rest }) => rest),
+      shots: shots.map(({ id: _id, ...rest }) => rest),
       thumbnail_ideas: script.thumbnail_ideas,
     });
   }, [scenes, shots, script.thumbnail_ideas]);
@@ -166,66 +178,42 @@ export function ScriptView({
     });
   }
 
-  async function saveScene(i: number, input: Scene): Promise<string | null> {
-    const res = await updateScene(ideaId, i, input);
+  // Validasi dulu di browser (fungsi yang sama dengan server), lalu simpan, lalu tampilkan
+  // hasil yang sudah dirapikan.
+  async function saveScene(i: number, input: SceneInput): Promise<string | null> {
+    const c = cleanSceneInput(input);
+    if ("error" in c) return c.error;
+    const res = await updateScene(ideaId, i, c.scene);
     if (res.error) return res.error;
-    setScenes((prev) =>
-      prev.map((s, idx) =>
-        idx === i
-          ? {
-              ...s,
-              title: input.title.trim(),
-              voiceover: input.voiceover.trim(),
-              visual: input.visual.trim(),
-            }
-          : s
-      )
-    );
+    setScenes((prev) => prev.map((s, idx) => (idx === i ? withId(c.scene, s.id) : s)));
     return null;
   }
 
   async function saveShot(i: number, input: ShotInput): Promise<string | null> {
-    const res = await updateShot(ideaId, i, input);
+    const c = cleanShotInput(input, scenes.length);
+    if ("error" in c) return c.error;
+    const res = await updateShot(ideaId, i, c.shot);
     if (res.error) return res.error;
-    setShots((prev) =>
-      prev.map((s, idx) =>
-        idx === i
-          ? { ...s, type: input.type.trim(), description: input.description.trim(), scene: input.scene }
-          : s
-      )
-    );
+    setShots((prev) => prev.map((s, idx) => (idx === i ? { ...withId(c.shot, s.id), done: s.done } : s)));
     return null;
   }
 
-  async function createScene(input: Scene): Promise<string | null> {
-    const res = await addScene(ideaId, input);
+  async function createScene(input: SceneInput): Promise<string | null> {
+    const c = cleanSceneInput(input);
+    if ("error" in c) return c.error;
+    const res = await addScene(ideaId, c.scene);
     if (res.error) return res.error;
-    setScenes((prev) => [
-      ...prev,
-      {
-        id: newId(),
-        title: input.title.trim(),
-        voiceover: input.voiceover.trim(),
-        visual: input.visual.trim(),
-      },
-    ]);
+    setScenes((prev) => [...prev, withId(c.scene, newId())]);
     setAddingScene(false);
     return null;
   }
 
   async function createShot(input: ShotInput): Promise<string | null> {
-    const res = await addShot(ideaId, input);
+    const c = cleanShotInput(input, scenes.length);
+    if ("error" in c) return c.error;
+    const res = await addShot(ideaId, c.shot);
     if (res.error) return res.error;
-    setShots((prev) => [
-      ...prev,
-      {
-        id: newId(),
-        type: input.type.trim(),
-        description: input.description.trim(),
-        scene: input.scene,
-        done: false,
-      },
-    ]);
+    setShots((prev) => [...prev, { ...withId(c.shot, newId()), done: false }]);
     setAddingShot(false);
     return null;
   }
@@ -277,6 +265,7 @@ export function ScriptView({
     shots.flatMap((s, i) => (s.scene === sceneNo ? [i + 1] : []));
 
   const doneCount = shots.filter((s) => s.done).length;
+  const total = totalDuration(scenes);
   const hasThumbs = script.thumbnail_ideas.length > 0;
 
   const tabs: { key: Tab; label: string; count: number }[] = [
@@ -328,7 +317,7 @@ export function ScriptView({
           <SectionBar
             icon="notes"
             title="Naskah Suara (Voiceover & Dialogue)"
-            badge={`${scenes.length} Bagian`}
+            badge={`${scenes.length} Bagian${total ? ` · ${formatDuration(total)}` : ""}`}
           />
           <DndContext
             id="scene-dnd"

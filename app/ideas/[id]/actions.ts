@@ -16,7 +16,9 @@ import {
   cleanShotInput,
   isPermutation,
   sanitizeScript,
+  type SceneInput,
   type Script,
+  type ShotInput,
 } from "@/lib/scripts";
 
 export type ScriptState = {
@@ -133,7 +135,7 @@ export async function toggleShotDone(
 export async function updateScene(
   ideaId: string,
   index: number,
-  input: { title: string; voiceover: string; visual: string }
+  input: SceneInput
 ): Promise<{ error?: string }> {
   if (!UUID_RE.test(ideaId) || !Number.isInteger(index) || index < 0 || index > 100) {
     return { error: "Data tidak valid." };
@@ -168,7 +170,7 @@ export async function updateScene(
 export async function updateShot(
   ideaId: string,
   index: number,
-  input: { type: string; description: string; scene: number }
+  input: ShotInput
 ): Promise<{ error?: string }> {
   if (!UUID_RE.test(ideaId) || !Number.isInteger(index) || index < 0 || index > 100) {
     return { error: "Data tidak valid." };
@@ -233,7 +235,7 @@ const badId = (ideaId: string) => !UUID_RE.test(ideaId);
 
 export async function addScene(
   ideaId: string,
-  input: { title: string; voiceover: string; visual: string }
+  input: SceneInput
 ): Promise<{ error?: string }> {
   if (badId(ideaId)) return { error: "Data tidak valid." };
   const cleaned = cleanSceneInput(input);
@@ -281,7 +283,7 @@ export async function moveScenes(
 
 export async function addShot(
   ideaId: string,
-  input: { type: string; description: string; scene: number }
+  input: ShotInput
 ): Promise<{ error?: string }> {
   if (badId(ideaId)) return { error: "Data tidak valid." };
   const { supabase } = await requireUser();

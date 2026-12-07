@@ -123,7 +123,8 @@ SQL lengkap ada di `supabase/schema.sql`.
 - [x] Sprint 2: edit ide, "+" per kolom, hook di backlog, progress shot, target rilis, Terbit minggu ini (25 Nov 2026)
 - [x] Sprint 3: edit script, tambah/hapus/urutkan scene dan shot, seret Kalender (dnd-kit), ide baru dari Kalender (6 Des 2026)
 - [x] Sprint 4: output AI diperluas, gaya bahasa bawaan, ekspor `.ics`, cetak shot list (6 Des 2026). **Phase 2 selesai**
-- [ ] Phase 3: ketahanan dan keamanan, anti-tidur Supabase, serah-terima (lihat `PHASE3-PLAN.md`)
+- [ ] Phase 3 (menutup fase build, rilis `v1.0`): ketahanan dan keamanan, anti-tidur Supabase, serah-terima (lihat `PHASE3-PLAN.md`)
+- [ ] Phase 4 dan seterusnya: fase pembaruan berkala, satu tema dan satu rilis per phase
 - [ ] ~~Uji ke 5 orang~~ **Diganti** dengan case study proses. Uji ke 2–3 orang jadi langkah berikutnya, bukan syarat Phase 1
 
 ## Masalah yang pernah muncul dan solusinya
@@ -225,6 +226,8 @@ Gejala: Edge menyimpan `export.htm` dan gagal mengunduh. Itu tanda yang diterima
 - Ekspor `.ics` adalah unduhan sekali, bukan langganan yang selalu sinkron.
 - Header masih punya kolom cari dan lonceng notifikasi, serta footer punya tautan "Dokumentasi", "Pintasan Keyboard", "Status Sistem". Fiturnya belum ada: perlu diredupkan atau dihapus (Phase 3).
 - Tes keamanan dan ketahanan belum dilakukan (Phase 3).
+
+**Pembagian phase:** Phase 1 sampai 3 adalah fase build (berujung `v1.0`). Phase 4 dan seterusnya adalah fase pembaruan berkala. Aturannya ada di `PHASE3-PLAN.md`, bagian "Setelah v1.0".
 - Hasil Generate baru tersimpan saat tombol Simpan ditekan.
 - Pendaftaran umum ditutup (`SIGNUP_OPEN = false` di `lib/signup.ts`). Dibuka lagi setelah ada domain sendiri dan SMTP custom.
 

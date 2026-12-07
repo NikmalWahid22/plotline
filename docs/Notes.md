@@ -57,6 +57,22 @@ File ini dicatat sambil jalan. Tujuannya: ingat kenapa sebuah keputusan diambil,
 | **Tombol "+" per kolom hanya di desktop** | Di HP, kolom ditukar lewat tab status dan tombol "Ide Baru" sudah ada | Perilaku HP dan desktop berbeda |
 | **Edit ide lewat form di kartu**, kartu tidak bisa diseret saat diedit | Seret dan ketik bentrok di kartu yang sama | Edit judul, hook, platform saja. Status tetap lewat panah atau seret |
 
+### Keputusan Sprint 3 dan 4 (3 sampai 6 Des 2026)
+
+| Keputusan | Alasan | Trade-off |
+|---|---|---|
+| **Edit script per scene dan per shot**, bukan satu editor besar | Perubahan kecil tersimpan langsung dan mudah divalidasi. Validasi memakai fungsi yang sama di browser dan di server (`cleanSceneInput`, `cleanShotInput`) | Dua kali validasi, tapi aturannya satu tempat |
+| **Hapus scene ikut menghapus shot miliknya**, dengan konfirmasi yang menyebut jumlah shot | Paling bersih, tidak ada shot yatim. Dipilih user | Shot yang hilang tidak bisa dikembalikan |
+| **Urutan scene dan shot lewat seret (dnd-kit sortable)**, dengan pegangan khusus | Seret hanya dari pegangan, jadi menggulir di HP tetap normal. Keyboard juga jalan | Menambah satu paket (`@dnd-kit/sortable`) |
+| **Urutan scene diubah, nomor scene di shot ikut disesuaikan** lewat fungsi murni `applySceneOrder` dan `applySceneDelete` | Satu fungsi dipakai server dan tampilan optimistis, jadi hasilnya pasti sama | Server membaca ulang script sebelum menyimpan |
+| **Aksi tambah, hapus, urutkan memakai data yang sudah dirapikan (`sanitizeScript`)** | Nomor di layar sama dengan nomor di database | Sedikit lebih banyak pekerjaan per aksi |
+| **Seret Kalender pindah ke dnd-kit** dengan `DragOverlay`, mouse jarak 8px, sentuh tahan 250 ms | HTML5 drag tidak jalan di layar sentuh. Overlay mencegah kartu terpotong kotak gulir | Di bawah 1024px tetap tombol "Tambah" |
+| **Ide baru bisa dibuat langsung dari Kalender** | Backlog kosong membuat tombol "Tambah" buntu | Hook diisi belakangan lewat Edit di Papan |
+| **Field baru script (durasi, instruksi suara, kamera, A-Roll/B-Roll) semuanya opsional**, disimpan hanya kalau terisi | Script lama tetap terbaca persis seperti sebelumnya, tanpa mengubah database | Tampilan harus siap untuk field yang kosong |
+| **`default_tone` di tabel `profiles`** dengan batasan nilai di database | Gaya bahasa bawaan tersimpan per akun. Batasan menolak nilai asing walau API dipanggil langsung | Kode baru butuh SQL dijalankan lebih dulu, kalau tidak profil gagal terbaca |
+| **Ekspor `.ics` satu kali unduh**, acara sehari penuh, ID acara tetap (`id@plotline`) | Impor ulang tidak menggandakan acara. Tanpa langganan, tidak ada tautan publik yang perlu diamankan | Perubahan jadwal harus diekspor ulang |
+| **Cetak shot list lewat halaman cetak browser** (`/ideas/[id]/cetak`), bukan pustaka PDF | Tanpa paket tambahan, tanpa biaya. Hanya garis dan teks, jadi tetap jelas tanpa warna latar | Pengguna memilih "Simpan sebagai PDF" sendiri |
+
 ## Keamanan (wajib dipatuhi)
 
 1. API key Gemini hanya dipanggil dari server, tidak pernah dari browser.
@@ -105,6 +121,9 @@ SQL lengkap ada di `supabase/schema.sql`.
 - [x] Case study proses: draf sudah ditulis (21 Nov 2026), tinggal mengisi bagian pribadi dan cerita Gemini
 - [x] Sprint 1: Privasi, Syarat, 404, chip Jatah, pendaftaran ditutup (23 Nov 2026)
 - [x] Sprint 2: edit ide, "+" per kolom, hook di backlog, progress shot, target rilis, Terbit minggu ini (25 Nov 2026)
+- [x] Sprint 3: edit script, tambah/hapus/urutkan scene dan shot, seret Kalender (dnd-kit), ide baru dari Kalender (6 Des 2026)
+- [x] Sprint 4: output AI diperluas, gaya bahasa bawaan, ekspor `.ics`, cetak shot list (6 Des 2026). **Phase 2 selesai**
+- [ ] Phase 3: ketahanan dan keamanan, anti-tidur Supabase, serah-terima (lihat `PHASE3-PLAN.md`)
 - [ ] ~~Uji ke 5 orang~~ **Diganti** dengan case study proses. Uji ke 2–3 orang jadi langkah berikutnya, bukan syarat Phase 1
 
 ## Masalah yang pernah muncul dan solusinya
@@ -165,6 +184,20 @@ Format: gejala, penyebab, solusi, pelajaran.
 
 ---
 
+### Masalah saat Phase 2
+
+### 10. Proyek Supabase dijeda otomatis
+Gejala: email dari Supabase bahwa proyek `plotline` dijeda. Penyebab: paket gratis menjeda proyek yang tidak aktif 7 hari. Solusi: **Restore project** di dashboard (data aman selama 90 hari). Pencegahan: ping terjadwal atau pemakaian rutin (rencana di Phase 3). Pelajaran: demo di portofolio bisa mati diam-diam.
+
+### 11. Titik koma tidak di-escape di file `.ics`
+Gejala: ditemukan saat menguji pembuat `.ics` dengan pembaca iCalendar. `"\;"` di JavaScript bernilai `";"`, jadi escape tidak terjadi. Solusi: `"\\;"`. Pelajaran: uji format file dengan pembaca asli, bukan dengan mata.
+
+### 12. Label A-Roll hilang saat dicetak
+Gejala: teks putih di latar hitam tidak terbaca, karena browser biasanya tidak mencetak warna latar. Solusi: bedakan dengan bingkai tebal dan tipis, bukan warna.
+
+### 13. Unduhan `.ics` sempat menghasilkan `export.htm`
+Gejala: Edge menyimpan `export.htm` dan gagal mengunduh. Itu tanda yang diterima halaman HTML, bukan data kalender. Perbaikan: nama file dipaksa di tautan dan di header server. Penyebab pasti tidak diverifikasi. Setelah versi terbaru terpasang, impor ke Google Calendar berhasil 7 dari 7 acara.
+
 ## Catatan kuota alat AI
 
 - Antigravity (free): limit mingguan, dihitung dari kerja agent. Pakai Flash untuk tugas rutin, satu tugas kecil per prompt, plan dulu baru eksekusi.
@@ -181,11 +214,17 @@ Format: gejala, penyebab, solusi, pelajaran.
 | Lighthouse landing | 87 dan 95 / 91 / 100 / 91 | 20 Nov 2026 |
 | Panjang halaman di HP | Generate 2,8 ke 1,4, Script 4,6 ke 1,2–2,0, Kalender 2,7 ke 1,3 layar | 18 Nov 2026 |
 | Seret kartu di Papan | Lulus: pindah langsung, tetap setelah refresh, klik kartu tetap jalan | 21 Nov 2026 |
+| Impor `.ics` ke Google Calendar | 7 dari 7 acara masuk | 6 Des 2026 |
+| Validasi file `.ics` dengan pembaca iCalendar | Lulus (escape, pelipatan 75 byte, emoji, pergantian tahun) | 6 Des 2026 |
+| Cetak shot list ke PDF (A4) | Lulus: baris tidak terpotong antar halaman | 6 Des 2026 |
 
 ## Yang belum dan rencana berikutnya
 
 - **Belum diuji ke pengguna lain.** Semua pengujian dilakukan sendiri. Kriteria PRD "3 dari 5 orang mau pakai lagi" belum terpenuhi.
-- Seret di Kalender belum jalan di layar sentuh (rencana: ganti ke dnd-kit).
+- Seret Kalender hanya ada di layar 1024px ke atas. Di bawah itu memakai tombol "Tambah".
+- Ekspor `.ics` adalah unduhan sekali, bukan langganan yang selalu sinkron.
+- Header masih punya kolom cari dan lonceng notifikasi, serta footer punya tautan "Dokumentasi", "Pintasan Keyboard", "Status Sistem". Fiturnya belum ada: perlu diredupkan atau dihapus (Phase 3).
+- Tes keamanan dan ketahanan belum dilakukan (Phase 3).
 - Hasil Generate baru tersimpan saat tombol Simpan ditekan.
 - Pendaftaran umum ditutup (`SIGNUP_OPEN = false` di `lib/signup.ts`). Dibuka lagi setelah ada domain sendiri dan SMTP custom.
 
@@ -194,4 +233,4 @@ Format: gejala, penyebab, solusi, pelajaran.
 - Pelacak performa konten dan saran berbasis data
 - Halaman share publik untuk satu ide dan script
 - Versi mobile dashboard
-- Seret Kalender ke dnd-kit
+- Kalender bulanan, login Google, lupa password, pencarian ide

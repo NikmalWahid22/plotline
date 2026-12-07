@@ -1,5 +1,7 @@
 # Plotline — Rencana Phase 2
 
+**Phase 2 selesai (6 Des 2026).** Sprint 1 sampai 4 selesai. Rencana berikutnya ada di `PHASE3-PLAN.md`. Kandidat fitur di bagian "Setelah Sprint 4" tidak dikerjakan dan disimpan sebagai ide.
+
 Dibuat: 23 November 2026. Dasar: `PHASE2-STITCH-GAP.md` (daftar lengkap fitur yang ditunda), `PHASE1-PROGRESS.md`, dan `NOTES.md`.
 
 ## Tujuan
@@ -59,18 +61,20 @@ Mulai dari quick wins di `PHASE2-STITCH-GAP.md` bagian 0, karena datanya sudah a
 
 ## Sprint 4: Output AI dan ekspor (4 sesi)
 
+**Sprint 4 selesai (6 Des 2026).** Keempat item selesai dan dites. Impor `.ics` ke Google Calendar berhasil 7 dari 7 acara.
+
 | # | Pekerjaan | Usaha | Selesai jika |
 |---|---|---|---|
-| 1 | **Perluas output AI**: durasi per scene dan shot, instruksi suara, spesifikasi kamera, label A-Roll / B-Roll | M | Skema output divalidasi ulang, script lama tetap terbaca, tampil di halaman script |
-| 2 | **Ekspor `.ics`** untuk jadwal tayang | S | File `.ics` bisa diimpor ke Google Calendar atau Apple Calendar |
-| 3 | **Ekspor shot list** lewat cetak browser (PDF) | M | Satu halaman cetak rapi per ide |
-| 4 | **Tone default** tersimpan di profil | S | Generate otomatis memakai tone dari profil |
+| 1 ✅ | **Perluas output AI**: durasi per scene dan shot, instruksi suara, spesifikasi kamera, label A-Roll / B-Roll | M | Skema output divalidasi ulang, script lama tetap terbaca, tampil di halaman script |
+| 2 ✅ | **Ekspor `.ics`** untuk jadwal tayang | S | File `.ics` bisa diimpor ke Google Calendar atau Apple Calendar |
+| 3 ✅ | **Ekspor shot list** lewat cetak browser (PDF) | M | Satu halaman cetak rapi per ide |
+| 4 ✅ | **Tone default** tersimpan di profil | S | Generate otomatis memakai tone dari profil |
 
 ---
 
-## Setelah Sprint 4: tentukan dari log
+## Setelah Sprint 4: kandidat yang disimpan (tidak dikerjakan)
 
-Kandidat, dipilih berdasarkan `DOGFOOD-LOG.md`:
+Proyek ditutup di Phase 3 (ketahanan, keamanan, serah-terima) sebelum fitur baru. Kalau dilanjutkan nanti, pilih berdasarkan `DOGFOOD-LOG.md`:
 
 - **Kalender Bulanan** dan jam tayang per ide (M)
 - **Profil**: nama, foto, multi-niche (M)

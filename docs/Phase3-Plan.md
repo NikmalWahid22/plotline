@@ -30,7 +30,9 @@ Setelah Phase 3, Plotline masuk fase pembaruan (lihat bagian "Setelah v1.0" di b
 
 ## Sprint 5: Keamanan dan ketahanan (3 sesi)
 
-### Sesi 1: Tes keamanan
+### Sesi 1: Tes keamanan ✅ (7 Des 2026)
+
+Semua 8 tes lulus. Hasil lengkap di `TEST-KEAMANAN.md` dan `NOTES.md` (masalah 14). Temuan: signup masih terbuka lewat API (diperbaiki), 6 temuan `npm audit` (diperbaiki), header keamanan belum ada (ditambahkan).
 
 | # | Pekerjaan | Selesai jika |
 |---|---|---|
@@ -111,6 +113,7 @@ Dipilih berdasarkan `DOGFOOD-LOG.md` saat waktunya tiba:
 - Mode Syuting layar penuh dan batch shooting
 - Membuka pendaftaran umum (butuh domain sendiri dan SMTP custom)
 - Uji ke 2 sampai 3 pengguna
+- Content-Security-Policy (butuh nonce untuk script inline Next.js, uji menyeluruh dulu; bisa mulai dari mode report-only)
 
 ## Ditunda atau di luar cakupan
 

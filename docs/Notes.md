@@ -123,6 +123,7 @@ SQL lengkap ada di `supabase/schema.sql`.
 - [x] Sprint 2: edit ide, "+" per kolom, hook di backlog, progress shot, target rilis, Terbit minggu ini (25 Nov 2026)
 - [x] Sprint 3: edit script, tambah/hapus/urutkan scene dan shot, seret Kalender (dnd-kit), ide baru dari Kalender (6 Des 2026)
 - [x] Sprint 4: output AI diperluas, gaya bahasa bawaan, ekspor `.ics`, cetak shot list (6 Des 2026). **Phase 2 selesai**
+- [x] Sprint 5 sesi 1: tes keamanan, 8 dari 8 lulus (7 Des 2026)
 - [ ] Phase 3 (menutup fase build, rilis `v1.0`): ketahanan dan keamanan, anti-tidur Supabase, serah-terima (lihat `PHASE3-PLAN.md`)
 - [ ] Phase 4 dan seterusnya: fase pembaruan berkala, satu tema dan satu rilis per phase
 - [ ] ~~Uji ke 5 orang~~ **Diganti** dengan case study proses. Uji ke 2–3 orang jadi langkah berikutnya, bukan syarat Phase 1
@@ -199,6 +200,17 @@ Gejala: teks putih di latar hitam tidak terbaca, karena browser biasanya tidak m
 ### 13. Unduhan `.ics` sempat menghasilkan `export.htm`
 Gejala: Edge menyimpan `export.htm` dan gagal mengunduh. Itu tanda yang diterima halaman HTML, bukan data kalender. Perbaikan: nama file dipaksa di tautan dan di header server. Penyebab pasti tidak diverifikasi. Setelah versi terbaru terpasang, impor ke Google Calendar berhasil 7 dari 7 acara.
 
+### Masalah saat Phase 3 (tes keamanan)
+
+### 14. Signup masih bisa lewat API walaupun halaman signup ditutup
+Gejala: tes 2 gagal. Permintaan POST ke `/auth/v1/signup` dengan URL dan publishable key (keduanya publik di browser) berhasil membuat user. `SIGNUP_OPEN=false` hanya menyembunyikan halaman di aplikasi. Akun belum bisa login karena konfirmasi email aktif, tapi barisnya tetap terbuat. Perbaikan: matikan "Allow new users to sign up" di Supabase, hapus user uji. Dites ulang: `signup_disabled` (422). Pelajaran: penutupan akses harus dilakukan di sisi server/Supabase, bukan hanya di UI. Kalau signup dibuka lagi: nyalakan di Supabase dulu, baru ubah `SIGNUP_OPEN`.
+
+### 15. `npm audit` menemukan 6 kerentanan
+Gejala: `npm audit --omit=dev` melaporkan 6 temuan (1 kritis `cross-spawn`, 1 tinggi `ws`, 4 sedang `minimatch` lewat `shadcn`). Penilaian: `cross-spawn` hanya berlaku di Windows, `shadcn` adalah alat CLI, dan `ws` dibawa `@google/genai` tetapi aplikasi hanya memakai HTTP biasa, jadi risiko nyata kecil. Tetap diperbaiki dengan `npm audit fix` (tanpa `--force`). Hasil: 0 temuan, build lolos, Generate tetap jalan. `shadcn` sudah ada di `devDependencies`.
+
+### 16. Header keamanan belum ada
+Gejala: header produksi hanya memuat HSTS bawaan Vercel. Perbaikan: empat header ditambahkan lewat `next.config.ts`, dicek di localhost lalu di produksi. CSP sengaja ditunda (masuk backlog) karena butuh nonce untuk script inline Next.js.
+
 ## Catatan kuota alat AI
 
 - Antigravity (free): limit mingguan, dihitung dari kerja agent. Pakai Flash untuk tugas rutin, satu tugas kecil per prompt, plan dulu baru eksekusi.
@@ -218,6 +230,13 @@ Gejala: Edge menyimpan `export.htm` dan gagal mengunduh. Itu tanda yang diterima
 | Impor `.ics` ke Google Calendar | 7 dari 7 acara masuk | 6 Des 2026 |
 | Validasi file `.ics` dengan pembaca iCalendar | Lulus (escape, pelipatan 75 byte, emoji, pergantian tahun) | 6 Des 2026 |
 | Cetak shot list ke PDF (A4) | Lulus: baris tidak terpotong antar halaman | 6 Des 2026 |
+| Keamanan 1: RLS dua akun (ide, script, jadwal, nada bawaan, ekspor, cetak) | Lulus: data akun A tidak terlihat atau berubah dari akun B | 7 Des 2026 |
+| Keamanan 2: pendaftaran lewat API | Gagal dulu (akun terbuat), lulus setelah dimatikan di Supabase (`signup_disabled`, 422) | 7 Des 2026 |
+| Keamanan 3 dan 4: input buruk, kuota paralel | Lulus: ditolak rapi, kuota turun tepat sesuai pemakaian, terpisah per akun | 7 Des 2026 |
+| Keamanan 5: rahasia dan riwayat git | Lulus: `.env.local` ter-ignore, tidak ada kunci di riwayat, `GEMINI_API_KEY` tanpa `NEXT_PUBLIC_`, `AIza` tidak ada di kode produksi | 7 Des 2026 |
+| Keamanan 6: XSS dari teks pengguna | Lulus di Papan, Script, Kalender, Cetak, dan `.ics`: tampil sebagai teks | 7 Des 2026 |
+| Keamanan 7: `npm audit` dan header | Lulus setelah perbaikan: 0 temuan, empat header baru aktif | 7 Des 2026 |
+| Keamanan 8: ekspor dan cetak butuh login | Lulus: semua halaman privat mengarah ke `/login` | 7 Des 2026 |
 
 ## Yang belum dan rencana berikutnya
 
@@ -225,7 +244,8 @@ Gejala: Edge menyimpan `export.htm` dan gagal mengunduh. Itu tanda yang diterima
 - Seret Kalender hanya ada di layar 1024px ke atas. Di bawah itu memakai tombol "Tambah".
 - Ekspor `.ics` adalah unduhan sekali, bukan langganan yang selalu sinkron.
 - Header masih punya kolom cari dan lonceng notifikasi, serta footer punya tautan "Dokumentasi", "Pintasan Keyboard", "Status Sistem". Fiturnya belum ada: perlu diredupkan atau dihapus (Phase 3).
-- Tes keamanan dan ketahanan belum dilakukan (Phase 3).
+- Tes keamanan selesai (7 Des 2026). Tes ketahanan belum dilakukan (Phase 3, Sprint 5 sesi 2).
+- CSP belum dipasang (backlog).
 
 **Pembagian phase:** Phase 1 sampai 3 adalah fase build (berujung `v1.0`). Phase 4 dan seterusnya adalah fase pembaruan berkala. Aturannya ada di `PHASE3-PLAN.md`, bagian "Setelah v1.0".
 - Hasil Generate baru tersimpan saat tombol Simpan ditekan.
